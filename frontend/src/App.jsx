@@ -1,7 +1,11 @@
+import { Route, Routes } from "react-router-dom"
+import LandingPage from "./pages/LandingPage"
 
 function App() {
   return (
-    <div className="text-3xl font-bold underline text-center">App</div>
+    <Routes>
+      <Route element={<LandingPage />} path="/" />
+    </Routes>
   )
 }
 
