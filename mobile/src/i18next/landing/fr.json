@@ -1,0 +1,41 @@
+{
+  "tryFree": "Essayer gratuitement",
+
+  "hero": {
+    "title": "Découvrez Marrakech comme un local.",
+    "titleHighlight": "Ne vous perdez plus.",
+    "description": "Explorez les raccourcis de la Médina, découvrez des lieux authentiques, profitez de prix justes sans arnaques et retrouvez des endroits en un clic à partir de vos photos enregistrées.",
+    "planTrip": "Planifiez votre voyage en 30 s",
+    "watchDemo": "Voir la démo de 45 s"
+  },
+
+  "videoPreview": {
+  "title": "APERÇU DE L'APPLICATION EN 45 SECONDES"
+},
+
+
+"mapPreview": {
+  "title": "CARTE INTERACTIVE DES TRÉSORS CACHÉS",
+  "location": "Médina de Marrakech"
+},
+
+
+"places": {
+  "jemaaElFna": {
+    "name": "Place Jemaa el-Fna",
+    "description": "Le cœur vibrant de Marrakech."
+  },
+  "benYoussef": {
+    "name": "Médersa Ben Youssef",
+    "description": "Une école islamique historique réputée pour son architecture."
+  },
+  "koutoubia": {
+    "name": "Mosquée Koutoubia",
+    "description": "La mosquée emblématique et le monument incontournable de Marrakech."
+  },
+  "bahiaPalace": {
+    "name": "Palais Bahia",
+    "description": "Un magnifique palais marocain entouré de beaux jardins."
+  }
+}
+}

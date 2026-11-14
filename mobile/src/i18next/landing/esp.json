@@ -1,0 +1,42 @@
+{
+  "tryFree": "Probar gratis",
+
+  "hero": {
+    "title": "Vive Marrakech como un local.", 
+    "titleHighlight": "Deja de perderte.", 
+    "description": "Descubre atajos por la medina, lugares auténticos, precios justos sin estafas y explora sitios con un solo clic a partir de tus fotos guardadas.",
+    "planTrip": "Planifica tu viaje en 30 s", 
+    "watchDemo": "Ver demo de 45 s"
+  },
+
+  "videoPreview": {
+  "title": "VISTA PREVIA DE LA APP EN 45 SEGUNDOS"
+},
+
+
+"mapPreview": {
+  "title": "MAPA INTERACTIVO DE JOYAS OCULTAS",
+  "location": "Medina de Marrakech"
+},
+
+
+"places": {
+  "jemaaElFna": {
+    "name": "Plaza Jemaa el-Fna",
+    "description": "El corazón vibrante de Marrakech."
+  },
+  "benYoussef": {
+    "name": "Madraza Ben Youssef",
+    "description": "Una histórica escuela islámica famosa por su arquitectura."
+  },
+  "koutoubia": {
+    "name": "Mezquita Koutoubia",
+    "description": "La emblemática mezquita y símbolo de Marrakech."
+  },
+  "bahiaPalace": {
+    "name": "Palacio de la Bahía",
+    "description": "Un magnífico palacio marroquí con hermosos jardines."
+  }
+}
+  
+}
