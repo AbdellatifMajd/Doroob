@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import { useTranslation } from "react-i18next";
-import marrakechPlaces from "../../utils/marrakechPlaces";
+import {marrakechPlaces} from "../../utils";
 
 export default function MapPreview() {
   const { t } = useTranslation();

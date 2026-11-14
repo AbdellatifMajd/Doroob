@@ -7,7 +7,7 @@ export default function VideoPreview() {
   const { t } = useTranslation();
 
   const player = useVideoPlayer(
-    require("../../../assets/videos/video_kech.mp4"),
+    require("../../../assets/videos/video_marrakech.mp4"),
     (player) => {
       player.loop = true;
       player.muted = true;

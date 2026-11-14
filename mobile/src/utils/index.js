@@ -1,4 +1,4 @@
-const marrakechPlaces = [
+export const marrakechPlaces = [
   {
     id: 1,
     translationKey: "jemaaElFna",
@@ -29,4 +29,15 @@ const marrakechPlaces = [
   },
 ];
 
-export default marrakechPlaces;
+export const comparisons = [
+  {
+    id: "without",
+    color: "text-red-500",
+    symbol: "✕",
+  },
+  {
+    id: "with",
+    color: "text-primary",
+    symbol: "✓",
+  },
+];
