@@ -14,7 +14,10 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts"
-, "src/app/_layout.jsx", "src/app/explore.jsx", "src/app/index.jsx"  ]
+    "src/app/_layout.jsx",
+    "src/app/explore.jsx",
+    "src/app/index.jsx",
+    "nativewind-env.d.ts",
+    "src/components/ui/PrimaryButton.jsx"
+  ]
 }

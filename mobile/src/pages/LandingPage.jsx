@@ -1,30 +1,27 @@
-import { View, Text, StyleSheet } from "react-native";
 
-function LandingPage() {
+import { ScrollView, View } from "react-native";
+import Header from "../components/landing/Header";
+import HeroSection from "../components/landing/HeroSection";
+import VideoPreview from "../components/landing/VideoPreview";
+import MapPreview from "../components/landing/MapPreview";
+import ComparisonSection from "../components/landing/ComparisonSection";
+import RecommendationSection from "../components/landing/RecommendationSection";
+import PhotoScannerSection from "../components/landing/PhotoScannerSection";
+import Footer from "../components/landing/Footer";
+
+export default function LandingPage() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome to Doroob 🌍</Text>
-      <Text style={styles.subtitle}>
-        Discover Marrakech, your way.
-      </Text>
-    </View>
+    <ScrollView className="flex-1 bg-background">
+      <Header />
+      <View className="w-full max-w-3xl self-center px-5">
+        <HeroSection />
+        <VideoPreview />
+        <MapPreview />
+        <ComparisonSection />
+        <RecommendationSection />
+        <PhotoScannerSection />
+      </View>
+      <Footer />
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-  },
-  subtitle: {
-    fontSize: 16,
-    marginTop: 10,
-  },
-});
-
-export default LandingPage;

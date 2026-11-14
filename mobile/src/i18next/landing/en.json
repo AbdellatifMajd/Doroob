@@ -1,0 +1,41 @@
+{
+  "tryFree": "Try free",
+
+  "hero": {
+    "title": "Experience Marrakech Like an Insider.",
+    "titleHighlight": "Stop Getting Lost.",
+    "description": "Curated Medina shortcuts, authentic local gems, scam-free fair prices, and 1-click discovery from your saved photos.",
+    "planTrip": "plan your trip in 30 sec",
+    "watchDemo": "watch 45 s demo"
+  },
+
+  "videoPreview": {
+  "title": "45-SECOND APP PREVIEW"
+},
+
+
+"mapPreview": {
+  "title": "INTERACTIVE GEMS MAP",
+  "location": "Marrakech Medina"
+},
+
+"places": {
+  "jemaaElFna": {
+    "name": "Jemaa el-Fna",
+    "description": "The vibrant heart of Marrakech."
+  },
+  "benYoussef": {
+    "name": "Ben Youssef Madrasa",
+    "description": "A historic Islamic school renowned for its architecture."
+  },
+  "koutoubia": {
+    "name": "Koutoubia Mosque",
+    "description": "The iconic mosque and landmark of Marrakech."
+  },
+  "bahiaPalace": {
+    "name": "Bahia Palace",
+    "description": "A magnificent Moroccan palace with beautiful gardens."
+  }
+}
+
+}
