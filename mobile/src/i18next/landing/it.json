@@ -1,6 +1,5 @@
 {
-
-    "tryFree": "Prova gratis",
+  "tryFree": "Prova gratis",
 
   "hero": {
     "title": "Scopri Marrakech come una persona del posto.",
@@ -11,32 +10,82 @@
   },
 
   "videoPreview": {
-  "title": "ANTEPRIMA DELL'APP IN 45 SECONDI"
+    "title": "ANTEPRIMA DELL'APP IN 45 SECONDI"
+  },
+
+  "mapPreview": {
+    "title": "MAPPA INTERATTIVA DEI TESORI NASCOSTI",
+    "location": "Medina di Marrakech"
+  },
+
+  "places": {
+    "jemaaElFna": {
+      "name": "Piazza Jemaa el-Fna",
+      "description": "Il cuore vivace di Marrakech."
+    },
+    "benYoussef": {
+      "name": "Madrasa Ben Youssef",
+      "description": "Una storica scuola islamica famosa per la sua architettura."
+    },
+    "koutoubia": {
+      "name": "Moschea Koutoubia",
+      "description": "La moschea iconica e simbolo di Marrakech."
+    },
+    "bahiaPalace": {
+      "name": "Palazzo Bahia",
+      "description": "Un magnifico palazzo marocchino con splendidi giardini."
+    }
+  },
+
+  "comparison": {
+    "label": "PERCHÉ DOROOB?",
+    "heading": "Due modi per scoprire Marrakech",
+    "without": {
+      "title": "SENZA DOROOB",
+      "items": [
+        "3 ore perse tra i piccoli souk",
+        "Perdersi nel labirinto dei vicoli",
+        "Screenshot disorganizzati",
+        "Trappole per turisti e blog non aggiornati"
+      ]
+    },
+    "with": {
+      "title": "CON DOROOB",
+      "items": [
+        "Prezzi equi garantiti",
+        "Percorsi offline facili da seguire",
+        "Scanner fotografico intelligente",
+        "Indirizzi verificati al 100%"
+      ]
+    }
+  },
+
+  "recommendation": {
+  "label": "UN DILEMMA QUOTIDIANO CONCRETO",
+  "heading": "Una semplice domanda: cosa mangiare stasera a Marrakech?",
+  "travelerAsks": "IL VIAGGIATORE CHIEDE:",
+  "question": "Dove posso assaggiare un'autentica Tanjia Marrakchia?",
+  "instantPick": "CONSIGLIO IMMEDIATO DI DOROOB",
+  "restaurant": "Chez Lamine Hadj Mustapha",
+  "description": "Cucina locale autentica, prezzi equi e consigli affidabili.",
+  "button": "Visualizza il percorso e il menu dettagliato"
 },
 
-
-"mapPreview": {
-  "title": "MAPPA INTERATTIVA DEI TESORI NASCOSTI",
-  "location": "Medina di Marrakech"
+"photoScanner": {
+  "label": "SCANNER FOTOGRAFICO INTELLIGENTE",
+  "heading": "Hai visto un posto su Instagram o TikTok? Doroob ti ci porta.",
+  "description": "Hai salvato un video o un reel senza conoscere la posizione esatta? Il nostro scanner identifica il vicolo in pochi secondi.",
+  "matched": "📍 Luogo identificato in 0,8 s",
+  "placeName": "Riad Yima & Hassan Hajjaj Gallery",
+  "placeDescription": "Darb Ajar, Medina — Una sala da tè pop-art nascosta e una galleria fotografica.",
+  "uploadButton": "📷 Carica o seleziona uno screenshot"
 },
 
-
-"places": {
-  "jemaaElFna": {
-    "name": "Piazza Jemaa el-Fna",
-    "description": "Il cuore vivace di Marrakech."
-  },
-  "benYoussef": {
-    "name": "Madrasa Ben Youssef",
-    "description": "Una storica scuola islamica famosa per la sua architettura."
-  },
-  "koutoubia": {
-    "name": "Moschea Koutoubia",
-    "description": "La moschea iconica e simbolo di Marrakech."
-  },
-  "bahiaPalace": {
-    "name": "Palazzo Bahia",
-    "description": "Un magnifico palazzo marocchino con splendidi giardini."
-  }
+"footer": {
+  "tagline": "Scopri Marrakech a modo tuo.",
+  "heading": "Pronto a esplorare Marrakech senza truffe?",
+  "button": "Inizia il mio viaggio →",
+  "navigation": "Esplora · Mappa · Scanner fotografico · Contatti",
+  "copyright": "© 2026 Doroob. Tutti i diritti riservati."
 }
 }

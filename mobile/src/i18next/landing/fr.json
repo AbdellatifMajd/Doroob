@@ -37,5 +37,57 @@
     "name": "Palais Bahia",
     "description": "Un magnifique palais marocain entouré de beaux jardins."
   }
+},
+
+"comparison": {
+  "label": "POURQUOI DOROOB ?",
+  "heading": "Deux façons de découvrir Marrakech",
+  "without": {
+    "title": "SANS DOROOB",
+    "items": [
+      "3 heures perdues dans les petits souks",
+      "Se perdre dans le labyrinthe des ruelles",
+      "Des captures d'écran désorganisées",
+      "Des pièges à touristes et des blogs obsolètes"
+    ]
+  },
+  "with": {
+    "title": "AVEC DOROOB",
+    "items": [
+      "Des prix justes garantis",
+      "Des itinéraires fluides hors ligne",
+      "Un scanner photo intelligent",
+      "Des adresses vérifiées à 100 %"
+    ]
+  }
+},
+
+"recommendation": {
+  "label": "UN DILEMME QUOTIDIEN CONCRET",
+  "heading": "Une question simple : que manger à Marrakech ce soir ?",
+  "travelerAsks": "LE VOYAGEUR DEMANDE :",
+  "question": "Où puis-je déguster une véritable Tanjia Marrakchia ?",
+  "instantPick": "LA RECOMMANDATION INSTANTANÉE DE DOROOB",
+  "restaurant": "Chez Lamine Hadj Mustapha",
+  "description": "Une cuisine locale authentique, des prix justes et des recommandations fiables.",
+  "button": "Voir l'itinéraire et le menu détaillé"
+},
+
+"photoScanner": {
+  "label": "SCANNER PHOTO INTELLIGENT",
+  "heading": "Un lieu repéré sur Instagram ou TikTok ? Doroob vous y emmène.",
+  "description": "Vous avez enregistré une vidéo ou un reel sans connaître l'emplacement exact ? Notre scanner identifie la ruelle en quelques secondes.",
+  "matched": "📍 Lieu identifié en 0,8 s",
+  "placeName": "Riad Yima & Hassan Hajjaj Gallery",
+  "placeDescription": "Darb Ajar, Médina — Un salon de thé pop-art caché et une galerie de photographie.",
+  "uploadButton": "📷 Importer ou sélectionner une capture d'écran"
+},
+
+"footer": {
+  "tagline": "Découvrez Marrakech à votre façon.",
+  "heading": "Prêt à explorer Marrakech sans arnaques ?",
+  "button": "Commencer mon aventure →",
+  "navigation": "Explorer · Carte · Scanner photo · Contact",
+  "copyright": "© 2026 Doroob. Tous droits réservés."
 }
 }

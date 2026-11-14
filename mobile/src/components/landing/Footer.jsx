@@ -1,7 +1,10 @@
 import { View, Text, Image } from "react-native";
+import { useTranslation } from "react-i18next";
 import PrimaryButton from "../ui/PrimaryButton";
 
 export default function Footer() {
+  const { t } = useTranslation();
+
   return (
     <View className="items-center gap-4 bg-dark px-6 py-10">
       <Image
@@ -11,23 +14,23 @@ export default function Footer() {
       />
 
       <Text className="text-center text-white">
-        Discover Marrakech, your way.
+        {t("footer.tagline")}
       </Text>
 
       <Text className="text-center font-semibold text-white">
-        Ready to explore Marrakech scam-free?
+        {t("footer.heading")}
       </Text>
 
       <View className="w-full max-w-md">
-        <PrimaryButton title="Start my journey now →" />
+        <PrimaryButton title={t("footer.button")} />
       </View>
 
       <Text className="mt-5 text-xs text-white">
-        Explore · Map · Photo Scanner · Contact
+        {t("footer.navigation")}
       </Text>
 
       <Text className="text-xs text-orange-200">
-        © 2026 Doroob. All rights reserved.
+        {t("footer.copyright")}
       </Text>
     </View>
   );

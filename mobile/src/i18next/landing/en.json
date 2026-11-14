@@ -10,32 +10,82 @@
   },
 
   "videoPreview": {
-  "title": "45-SECOND APP PREVIEW"
-},
-
-
-"mapPreview": {
-  "title": "INTERACTIVE GEMS MAP",
-  "location": "Marrakech Medina"
-},
-
-"places": {
-  "jemaaElFna": {
-    "name": "Jemaa el-Fna",
-    "description": "The vibrant heart of Marrakech."
+    "title": "45-SECOND APP PREVIEW"
   },
-  "benYoussef": {
-    "name": "Ben Youssef Madrasa",
-    "description": "A historic Islamic school renowned for its architecture."
+
+  "mapPreview": {
+    "title": "INTERACTIVE GEMS MAP",
+    "location": "Marrakech Medina"
   },
-  "koutoubia": {
-    "name": "Koutoubia Mosque",
-    "description": "The iconic mosque and landmark of Marrakech."
+
+  "places": {
+    "jemaaElFna": {
+      "name": "Jemaa el-Fna",
+      "description": "The vibrant heart of Marrakech."
+    },
+    "benYoussef": {
+      "name": "Ben Youssef Madrasa",
+      "description": "A historic Islamic school renowned for its architecture."
+    },
+    "koutoubia": {
+      "name": "Koutoubia Mosque",
+      "description": "The iconic mosque and landmark of Marrakech."
+    },
+    "bahiaPalace": {
+      "name": "Bahia Palace",
+      "description": "A magnificent Moroccan palace with beautiful gardens."
+    }
   },
-  "bahiaPalace": {
-    "name": "Bahia Palace",
-    "description": "A magnificent Moroccan palace with beautiful gardens."
-  }
+
+  "comparison": {
+    "label": "WHY DOROOB?",
+    "heading": "Two ways to experience Marrakech",
+    "without": {
+      "title": "WITHOUT DOROOB",
+      "items": [
+        "3 hours lost navigating tiny souks",
+        "Wandering in maze alleys",
+        "Disorganized screenshots",
+        "Tourist traps and outdated blogs"
+      ]
+    },
+    "with": {
+      "title": "WITH DOROOB",
+      "items": [
+        "Guaranteed fair prices",
+        "Smooth offline routes",
+        "Magic photo scanner",
+        "100% verified addresses"
+      ]
+    }
+  },
+
+  "recommendation": {
+    "label": "A CONCRETE DAILY DILEMMA",
+    "heading": "One Simple Question: What to eat in Marrakech tonight?",
+    "travelerAsks": "TRAVELER ASKS:",
+    "question": "Where can I taste real authentic Tanjia Marrakchia?",
+    "instantPick": "DOROOB INSTANT PICK",
+    "restaurant": "Chez Lamine Hadj Mustapha",
+    "description": "Authentic local cuisine, fair prices, and trusted recommendations.",
+    "button": "Open route & full menu breakdown"
+  },
+
+  "photoScanner": {
+    "label": "PHOTO MAGIC SCANNER",
+    "heading": "Spotted a spot on Instagram or TikTok? Doroob takes you there.",
+    "description": "Saved a video or reel without knowing the exact location? Our scanner identifies the exact alley in seconds.",
+    "matched": "📍 Matched in 0.8s",
+    "placeName": "Riad Yima & Hassan Hajjaj Gallery",
+    "placeDescription": "Darb Ajar, Medina — Hidden pop-art tea salon and photography gallery.",
+    "uploadButton": "📷 Drop or select any screenshot"
+  },
+
+  "footer": {
+  "tagline": "Discover Marrakech, your way.",
+  "heading": "Ready to explore Marrakech scam-free?",
+  "button": "Start my journey now →",
+  "navigation": "Explore · Map · Photo Scanner · Contact",
+  "copyright": "© 2026 Doroob. All rights reserved."
 }
-
 }
