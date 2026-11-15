@@ -17,9 +17,9 @@ export default function LandingPage() {
         <HeroSection />
         <VideoPreview />
         <MapPreview />
-        <ComparisonSection />
-        <RecommendationSection />
         <PhotoScannerSection />
+        <RecommendationSection />
+        <ComparisonSection />
       </View>
       <Footer />
     </ScrollView>

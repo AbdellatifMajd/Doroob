@@ -7,7 +7,7 @@ export default function VideoPreview() {
   const { t } = useTranslation();
 
   const player = useVideoPlayer(
-    require("../../../assets/videos/video_marrakech.mp4"),
+    require("../../../assets/videos/video_kech.mp4"),
     (player) => {
       player.loop = true;
       player.muted = true;
@@ -25,9 +25,6 @@ export default function VideoPreview() {
 
   return (
     <View className="mb-8 gap-3">
-      <Text className="text-xs font-bold text-primary">
-        {t("videoPreview.title")}
-      </Text>
 
       <View className="h-56 overflow-hidden rounded-2xl">
         <VideoView
