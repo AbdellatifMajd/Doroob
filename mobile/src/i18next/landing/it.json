@@ -15,7 +15,12 @@
 
   "mapPreview": {
     "title": "MAPPA INTERATTIVA DEI TESORI NASCOSTI",
-    "location": "Medina di Marrakech"
+    "location": "Medina di Marrakech",
+    "exploreTitle": "Esplora Marrakech",
+    "exploreDescription": "Scopri i luoghi più popolari della città sulla mappa.",
+    "popularPlaces": "Luoghi popolari",
+    "placesCount": "luoghi da esplorare",
+    "selected": "Selezionato"
   },
 
   "places": {
@@ -61,31 +66,32 @@
   },
 
   "recommendation": {
-  "label": "UN DILEMMA QUOTIDIANO CONCRETO",
-  "heading": "Una semplice domanda: cosa mangiare stasera a Marrakech?",
-  "travelerAsks": "IL VIAGGIATORE CHIEDE:",
-  "question": "Dove posso assaggiare un'autentica Tanjia Marrakchia?",
-  "instantPick": "CONSIGLIO IMMEDIATO DI DOROOB",
-  "restaurant": "Chez Lamine Hadj Mustapha",
-  "description": "Cucina locale autentica, prezzi equi e consigli affidabili.",
-  "button": "Visualizza il percorso e il menu dettagliato"
-},
+    "label": "UN DILEMMA QUOTIDIANO CONCRETO",
+    "heading": "Una semplice domanda: cosa mangiare stasera a Marrakech?",
+    "travelerAsks": "IL VIAGGIATORE CHIEDE:",
+    "question": "Dove posso assaggiare un'autentica Tanjia Marrakchia?",
+    "instantPick": "CONSIGLIO IMMEDIATO DI DOROOB",
+    "restaurant": "Chez Lamine Hadj Mustapha",
+    "description": "Cucina locale autentica, prezzi equi e consigli affidabili.",
+    "button": "Visualizza il percorso e il menu dettagliato"
+  },
 
-"photoScanner": {
-  "label": "SCANNER FOTOGRAFICO INTELLIGENTE",
-  "heading": "Hai visto un posto su Instagram o TikTok? Doroob ti ci porta.",
-  "description": "Hai salvato un video o un reel senza conoscere la posizione esatta? Il nostro scanner identifica il vicolo in pochi secondi.",
-  "matched": "📍 Luogo identificato in 0,8 s",
-  "placeName": "Riad Yima & Hassan Hajjaj Gallery",
-  "placeDescription": "Darb Ajar, Medina — Una sala da tè pop-art nascosta e una galleria fotografica.",
-  "uploadButton": "📷 Carica o seleziona uno screenshot"
-},
+  "photoScanner": {
+    "sectionTitle": "Guardalo. Fotografalo. Trovalo.",
+    "sectionDescription": "Non sai dove si trova un luogo a Marrakech? Carica una foto e lascia che Doroob ti aiuti a localizzarlo.",
+    "choosePhoto": "Scegli la tua foto",
+    "changePhoto": "Cambia la foto selezionata",
+    "readyTitle": "Pronto a scoprire questo luogo?",
+    "readyDescription": "Accedi per identificare questo luogo ed esplorare i suoi dintorni a Marrakech.",
+    "discoverButton": "Scopri questo luogo",
+    "signInRequired": "Accedi per continuare"
+  },
 
-"footer": {
-  "tagline": "Scopri Marrakech a modo tuo.",
-  "heading": "Pronto a esplorare Marrakech senza truffe?",
-  "button": "Inizia il mio viaggio →",
-  "navigation": "Esplora · Mappa · Scanner fotografico · Contatti",
-  "copyright": "© 2026 Doroob. Tutti i diritti riservati."
-}
+  "footer": {
+    "tagline": "Scopri Marrakech a modo tuo.",
+    "heading": "Pronto a esplorare Marrakech senza truffe?",
+    "button": "Inizia il mio viaggio →",
+    "navigation": "Esplora · Mappa · Scanner fotografico · Contatti",
+    "copyright": "© 2026 Doroob. Tutti i diritti riservati."
+  }
 }

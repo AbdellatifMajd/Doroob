@@ -15,7 +15,12 @@
 
   "mapPreview": {
     "title": "INTERACTIVE GEMS MAP",
-    "location": "Marrakech Medina"
+    "location": "Marrakech Medina",
+    "exploreTitle": "Explore Marrakech",
+    "exploreDescription": "Discover the city's most popular places on the map.",
+    "popularPlaces": "Popular places",
+    "placesCount": "places to explore",
+    "selected": "Selected"
   },
 
   "places": {
@@ -34,7 +39,39 @@
     "bahiaPalace": {
       "name": "Bahia Palace",
       "description": "A magnificent Moroccan palace with beautiful gardens."
-    }
+    },
+    "majorelleGarden": {
+    "name": "Majorelle Garden",
+    "description": "A peaceful botanical garden famous for its vibrant blue architecture, exotic plants, and artistic heritage."
+  },
+  "elBadiPalace": {
+    "name": "El Badi Palace",
+    "description": "Explore the impressive ruins of a 16th-century palace that reflects the grandeur of Morocco's Saadian dynasty."
+  },
+  "saadianTombs": {
+    "name": "Saadian Tombs",
+    "description": "Discover beautifully decorated royal tombs featuring intricate mosaics and traditional Moroccan architecture."
+  },
+  "menaraGardens": {
+    "name": "Menara Gardens",
+    "description": "Enjoy a peaceful walk among olive trees, a historic pavilion, and a large reflecting pool with Atlas Mountain views."
+  },
+  "leJardinSecret": {
+    "name": "Le Jardin Secret",
+    "description": "A hidden oasis in the Medina featuring traditional Islamic gardens, elegant architecture, and a relaxing atmosphere."
+  },
+  "darSiSaid": {
+    "name": "Dar Si Said Museum",
+    "description": "Discover Moroccan craftsmanship and decorative arts inside a beautiful historic palace in the Medina."
+  },
+  "cyberPark": {
+    "name": "Cyber Park",
+    "description": "A green retreat near the Medina, perfect for relaxing, walking, and escaping the busy city streets."
+  },
+  "marrakechMuseum": {
+    "name": "Marrakech Museum",
+    "description": "Explore Moroccan art and cultural heritage inside a magnificent historic palace with an impressive central courtyard."
+  }
   },
 
   "comparison": {
@@ -71,21 +108,22 @@
     "button": "Open route & full menu breakdown"
   },
 
-  "photoScanner": {
-    "label": "PHOTO MAGIC SCANNER",
-    "heading": "Spotted a spot on Instagram or TikTok? Doroob takes you there.",
-    "description": "Saved a video or reel without knowing the exact location? Our scanner identifies the exact alley in seconds.",
-    "matched": "📍 Matched in 0.8s",
-    "placeName": "Riad Yima & Hassan Hajjaj Gallery",
-    "placeDescription": "Darb Ajar, Medina — Hidden pop-art tea salon and photography gallery.",
-    "uploadButton": "📷 Drop or select any screenshot"
+  "footer": {
+    "tagline": "Discover Marrakech, your way.",
+    "heading": "Ready to explore Marrakech scam-free?",
+    "button": "Start my journey now →",
+    "navigation": "Explore · Map · Photo Scanner · Contact",
+    "copyright": "© 2026 Doroob. All rights reserved."
   },
 
-  "footer": {
-  "tagline": "Discover Marrakech, your way.",
-  "heading": "Ready to explore Marrakech scam-free?",
-  "button": "Start my journey now →",
-  "navigation": "Explore · Map · Photo Scanner · Contact",
-  "copyright": "© 2026 Doroob. All rights reserved."
-}
+  "photoScanner": {
+    "sectionTitle": "See It. Snap It. Find It.",
+    "sectionDescription": "Not sure where a place is in Marrakech? Upload a photo and let Doroob help you discover its location.",
+    "choosePhoto": "Choose your photo",
+    "changePhoto": "Change selected photo",
+    "readyTitle": "Ready to discover this place?",
+    "readyDescription": "Sign in to identify this location and explore its surroundings in Marrakech.",
+    "discoverButton": "Discover this place",
+    "signInRequired": "Sign in required to continue"
+  }
 }
