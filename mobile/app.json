@@ -2,12 +2,14 @@
   "expo": {
     "name": "Doroob",
     "slug": "doroob",
+    "scheme": "doroob",
     "web": {
       "bundler": "metro"
     },
     "plugins": [
       "expo-router",
-      "expo-video"
+      "expo-video",
+      "expo-web-browser"
     ]
   }
 }

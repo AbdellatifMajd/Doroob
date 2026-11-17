@@ -36,7 +36,6 @@ export default function RecommendationSection() {
           {t("recommendation.description")}
         </Text>
 
-        <PrimaryButton title={t("recommendation.button")} />
       </View>
     </View>
   );

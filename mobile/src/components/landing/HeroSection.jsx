@@ -7,7 +7,7 @@ export default function HeroSection() {
   const {t} = useTranslation();
   const router = useRouter();
   const handlePlanTrip = () => {
-    router.push("/auth/login")
+    router.push("/auth/LoginPage")
   }
 
   return (

@@ -33,7 +33,7 @@ export default function PhotoScannerSection() {
   };
 
   const handleDiscover = () => {
-    router.push("/auth/login");
+    router.push("/auth/LoginPage");
   };
 
   return (
