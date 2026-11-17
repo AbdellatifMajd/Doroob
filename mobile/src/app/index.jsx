@@ -1,8 +1,8 @@
 import "../../global.css"
 import "../i18next"
-import LandingPage from "../pages/LandingPage";
+import SplashPage from "../pages/auth/SplashPage";
 export default function Index() {
   return (
-      <LandingPage />
+      <SplashPage/>
   );
 }
