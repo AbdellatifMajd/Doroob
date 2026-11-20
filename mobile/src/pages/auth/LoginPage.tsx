@@ -6,17 +6,30 @@ import {
     TextInput,
     TouchableOpacity,
 } from "react-native";
-
 import {Ionicons} from "@expo/vector-icons";
-import {router} from "expo-router";
+import {router, useLocalSearchParams} from "expo-router";
 import AuthLayout from "@/components/auth/AuthLayout";
 import AuthHeader from "@/components/auth/AuthHeader";
 import PrimaryButton from "@/components/auth/PrimaryButton";
 import SocialAuthButtons from "@/components/auth/SocialAuthButtons";
 import AuthFooter from "@/components/auth/AuthFooter";
+import { useDispatch } from "react-redux";
+import {login} from "../../store/authSlice"
 
 export default function LoginPage() {
     const [passwordVisible, setPasswordVisible] = useState(false);
+    const dispatch = useDispatch();
+      const { redirect, images } = useLocalSearchParams();
+
+
+    const handleLogin = () => {
+    dispatch(login());
+
+    router.replace({
+      pathname: redirect === "/scanner" ? "/scanner" : "/landing",
+      params: images ? { images } : {},
+    })
+}
 
     return (
         <AuthLayout>
@@ -85,7 +98,7 @@ export default function LoginPage() {
                         </Text>
                     </TouchableOpacity>
                 </View>
-                <PrimaryButton title="Se connecter" onPress={() => alert("se connecter")}></PrimaryButton>
+                <PrimaryButton title="Se connecter" onPress={handleLogin}></PrimaryButton>
             </View>
 
             <SocialAuthButtons title="OU SE CONNECTER VIA"/>

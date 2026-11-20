@@ -45,7 +45,7 @@ export default function AuthLayout({
                 >
                     <View className="w-full items-center mb-5">
                         <Image
-                            source={require("../../../assets/images/Logo.png")}
+                            source={require("../../../assets/images/logo1.webp")}
                             className="w-full"
                             style={{
                                 width: logoWidth,

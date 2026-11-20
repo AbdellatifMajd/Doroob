@@ -11,29 +11,34 @@ import {
   LockKeyhole,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
+import { useSelector } from "react-redux";
 
 export default function PhotoScannerSection() {
-  const [imageFile, setImageFile] = useState([]);
-  const router = useRouter();
+  const [images, setImages] = useState([]);
   const { t } = useTranslation();
+  const router = useRouter();
 
-  const handleImagePicker = async () => {
+  const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      quality: 1,
+      allowsMultipleSelection: true,
+      quality: 0.8,
     });
 
-    if (!result.canceled) {
-      setImageFile(result.assets);
+    if (!result.canceled) setImages(result.assets);
+  };
+
+  const { isAuthenticated } = useSelector((state) => state.auth);
+  const handleScan = () => {
+    if (isAuthenticated) {
+      router.push({
+        pathname: "/auth/LoginPage",
+        params: {
+          redirect: "/scanner",
+          images: JSON.stringify(images.map((i) => i.uri)),
+        },
+      });
     }
-  };
-
-  const removeImage = (uri) => {
-    setImageFile((prev) => prev.filter((image) => image.uri !== uri));
-  };
-
-  const handleDiscover = () => {
-    router.push("/auth/LoginPage");
   };
 
   return (
@@ -41,51 +46,45 @@ export default function PhotoScannerSection() {
       <View className="gap-2">
         <View className="flex-row items-center gap-2">
           <ScanSearch size={24} color="#9a5b2b" />
-
           <Text className="flex-1 text-xl font-bold text-gray-900">
             {t("photoScanner.sectionTitle")}
           </Text>
         </View>
-
         <Text className="text-sm leading-6 text-gray-500">
           {t("photoScanner.sectionDescription")}
         </Text>
       </View>
 
       <TouchableOpacity
-        onPress={handleImagePicker}
-        activeOpacity={0.7}
+        onPress={pickImage}
         className="min-h-40 items-center justify-center gap-3 rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 p-5"
       >
-        <View className="h-14 w-14 items-center justify-center">
-          <CloudUpload size={28} color="gray" />
-        </View>
-
+        <CloudUpload size={28} color="gray" />
         <Text className="text-center text-sm text-gray-500">
-          {imageFile.length > 0
-            ? t("photoScanner.changePhoto")
-            : t("photoScanner.choosePhoto")}
+          {t(
+            images.length
+              ? "photoScanner.changePhoto"
+              : "photoScanner.choosePhoto",
+          )}
         </Text>
       </TouchableOpacity>
 
-      {imageFile.length > 0 && (
+      {images.length > 0 && (
         <View className="gap-4">
           <View className="flex-row flex-wrap gap-3">
-            {imageFile.map((image) => (
+            {images.map((image) => (
               <View key={image.uri} className="relative h-28 w-28">
                 <Image
                   source={{ uri: image.uri }}
                   className="h-full w-full rounded-xl"
-                  resizeMode="cover"
                 />
-
                 <TouchableOpacity
-                  onPress={() => removeImage(image.uri)}
-                  activeOpacity={0.7}
-                  accessibilityLabel="Remove image"
+                  onPress={() =>
+                    setImages(images.filter((img) => img.uri !== image.uri))
+                  }
                   className="absolute -right-2 -top-2 h-7 w-7 items-center justify-center rounded-full bg-[#9a5b2b]"
                 >
-                  <X size={16} color="#FFFFFF" />
+                  <X size={16} color="white" />
                 </TouchableOpacity>
               </View>
             ))}
@@ -96,12 +95,10 @@ export default function PhotoScannerSection() {
               <View className="rounded-lg bg-orange-50 p-3">
                 <MapPin size={22} color="#9a5b2b" />
               </View>
-
               <View className="flex-1 gap-1">
                 <Text className="text-base font-semibold text-gray-900">
                   {t("photoScanner.readyTitle")}
                 </Text>
-
                 <Text className="text-sm leading-5 text-gray-500">
                   {t("photoScanner.readyDescription")}
                 </Text>
@@ -109,22 +106,18 @@ export default function PhotoScannerSection() {
             </View>
 
             <TouchableOpacity
-              onPress={handleDiscover}
-              activeOpacity={0.8}
+              onPress={handleScan}
               className="flex-row items-center justify-center gap-3 rounded-xl bg-[#9a5b2b] px-5 py-4"
             >
-              <ScanSearch size={20} color="#FFFFFF" />
-
+              <ScanSearch size={20} color="white" />
               <Text className="text-base font-semibold text-white">
                 {t("photoScanner.discoverButton")}
               </Text>
-
-              <ArrowRight size={18} color="#FFFFFF" />
+              <ArrowRight size={18} color="white" />
             </TouchableOpacity>
 
             <View className="flex-row items-center justify-center gap-2">
               <LockKeyhole size={13} color="#9CA3AF" />
-
               <Text className="text-xs text-gray-400">
                 {t("photoScanner.signInRequired")}
               </Text>
