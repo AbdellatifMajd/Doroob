@@ -1,10 +1,16 @@
-
 import { useRef, useState } from "react";
-import { View, Text, Pressable, FlatList, Image, useWindowDimensions } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import {
+  View,
+  Text,
+  Pressable,
+  FlatList,
+  Image,
+  useWindowDimensions,
+} from "react-native";
 import { MapPin, Compass, MapPinned, Landmark, Map } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { marrakechPlaces } from "../../utils";
+import PlaceMap from "./PlaceMap/PlaceMap";
 
 export default function MapPreview() {
   const { t } = useTranslation();
@@ -22,12 +28,15 @@ export default function MapPreview() {
     if (!place) return;
 
     setSelected(index);
-    mapRef.current?.animateToRegion({
-      latitude: place.latitude,
-      longitude: place.longitude,
-      latitudeDelta: 0.012,
-      longitudeDelta: 0.012,
-    }, 600);
+    mapRef.current?.animateToRegion(
+      {
+        latitude: place.latitude,
+        longitude: place.longitude,
+        latitudeDelta: 0.012,
+        longitudeDelta: 0.012,
+      },
+      600,
+    );
 
     if (scroll) {
       listRef.current?.scrollToIndex({ index, animated: true });
@@ -53,46 +62,12 @@ export default function MapPreview() {
       {/* Map frame */}
       <View className="overflow-hidden rounded-2xl border border-gray-200 bg-white p-2">
         <View className="h-80 overflow-hidden rounded-xl">
-          <MapView
+          <PlaceMap
             ref={mapRef}
-            style={{ flex: 1 }}
-            initialRegion={{
-              latitude: 31.6305,
-              longitude: -7.993,
-              latitudeDelta: 0.043,
-              longitudeDelta: 0.043,
-            }}
-            showsCompass={false}
-            showsPointsOfInterest={false}
-            toolbarEnabled={false}
-            moveOnMarkerPress={false}
-          >
-            {places.map((place, index) => (
-              <Marker
-                key={place.id}
-                coordinate={{
-                  latitude: place.latitude,
-                  longitude: place.longitude,
-                }}
-                onPress={() => selectPlace(index)}
-              >
-                <View
-                  style={{
-                    backgroundColor: selected === index ? "#9a5b2b" : "white",
-                    borderColor: "#9a5b2b",
-                    borderWidth: 2,
-                    borderRadius: 50,
-                    padding: selected === index ? 10 : 7,
-                  }}
-                >
-                  <MapPin
-                    size={18}
-                    color={selected === index ? "white" : "#9a5b2b"}
-                  />
-                </View>
-              </Marker>
-            ))}
-          </MapView>
+            places={places}
+            selected={selected}
+            onSelect={selectPlace}
+          />
         </View>
       </View>
 
@@ -125,9 +100,9 @@ export default function MapPreview() {
           selectPlace(
             Math.min(
               Math.round(e.nativeEvent.contentOffset.x / step),
-              places.length - 1
+              places.length - 1,
             ),
-            false
+            false,
           )
         }
         renderItem={({ item, index }) => (
@@ -139,7 +114,11 @@ export default function MapPreview() {
             }`}
           >
             <Image
-              source={typeof item.image === "string" ? { uri: item.image } : item.image}
+              source={
+                typeof item.image === "string"
+                  ? { uri: item.image }
+                  : item.image
+              }
               className="h-36 w-full"
               resizeMode="cover"
             />

@@ -19,5 +19,5 @@
     "src/app/index.jsx",
     "nativewind-env.d.ts",
     "src/components/ui/PrimaryButton.jsx"
-  ]
+, "src/app/LandingPage.jsx"  ]
 }

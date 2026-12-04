@@ -27,18 +27,19 @@ export default function PhotoScannerSection() {
 
     if (!result.canceled) setImages(result.assets);
   };
-
   const { isAuthenticated } = useSelector((state) => state.auth);
   const handleScan = () => {
+    const uris = JSON.stringify(images.map((i) => i.uri));
+
     if (isAuthenticated) {
-      router.push({
-        pathname: "/auth/LoginPage",
-        params: {
-          redirect: "/scanner",
-          images: JSON.stringify(images.map((i) => i.uri)),
-        },
-      });
+      router.push({ pathname: "/scanner", params: { images: uris } });
+      return;
     }
+
+    router.push({
+      pathname: "/auth/LoginPage",
+      params: { redirect: "/scanner", images: uris },
+    });
   };
 
   return (

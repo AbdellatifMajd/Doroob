@@ -26,7 +26,7 @@ export default function LoginPage() {
     dispatch(login());
 
     router.replace({
-      pathname: redirect === "/scanner" ? "/scanner" : "/landing",
+      pathname: redirect === "/scanner" ? "/scanner" : "/LandingPage",
       params: images ? { images } : {},
     })
 }
