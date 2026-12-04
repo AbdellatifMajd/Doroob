@@ -19,16 +19,19 @@ import {login} from "../../store/authSlice"
 export default function LoginPage() {
     const [passwordVisible, setPasswordVisible] = useState(false);
     const dispatch = useDispatch();
-      const { redirect, images } = useLocalSearchParams();
+      const { redirect } = useLocalSearchParams();
 
 
     const handleLogin = () => {
     dispatch(login());
 
-    router.replace({
-      pathname: redirect === "/scanner" ? "/scanner" : "/LandingPage",
-      params: images ? { images } : {},
-    })
+    // Back to the scanner already open below: the selected photo is still there.
+    if (redirect === "/scanner") {
+      router.dismissTo("/scanner");
+      return;
+    }
+
+    router.replace("/LandingPage");
 }
 
     return (
@@ -104,7 +107,7 @@ export default function LoginPage() {
             <SocialAuthButtons title="OU SE CONNECTER VIA"/>
 
             <AuthFooter message="Vous n'avez pas de compte ?" actionText="Créer un compte"
-                        onAction={() => router.replace("auth/SignupPage")}></AuthFooter>
+                        onAction={() => router.replace({ pathname: "/auth/SignupPage", params: redirect ? { redirect } : {} })}></AuthFooter>
         </AuthLayout>
     );
 }

@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { MapPin } from "lucide-react-native";
 
 const BROWN = "#9a5b2b";
+const MARRAKECH_REGION = { latitude: 31.6305, longitude: -7.993, latitudeDelta: 0.043, longitudeDelta: 0.043 };
 
 function Pin({ active }) {
   return (
@@ -17,11 +18,19 @@ function Pin({ active }) {
   );
 }
 
-const PlaceMap = forwardRef(({ places, selected, onSelect }, ref) => (
+const PlaceMap = forwardRef(({
+  places,
+  selected,
+  onSelect,
+  initialRegion = MARRAKECH_REGION,
+  showsUserLocation = false,
+  children,
+}, ref) => (
   <MapView
     ref={ref}
     style={{ flex: 1 }}
-    initialRegion={{ latitude: 31.6305, longitude: -7.993, latitudeDelta: 0.043, longitudeDelta: 0.043 }}
+    initialRegion={initialRegion}
+    showsUserLocation={showsUserLocation}
     showsCompass={false}
     showsPointsOfInterest={false}
     toolbarEnabled={false}
@@ -36,7 +45,10 @@ const PlaceMap = forwardRef(({ places, selected, onSelect }, ref) => (
         <Pin active={selected === index} />
       </Marker>
     ))}
+    {children}
   </MapView>
 ));
+
+PlaceMap.displayName = "PlaceMap";
 
 export default PlaceMap;

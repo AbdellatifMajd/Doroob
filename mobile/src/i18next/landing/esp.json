@@ -75,15 +75,15 @@
     "description": "Cocina local auténtica, precios justos y recomendaciones fiables."
   },
 
+  "tabs": {
+    "home": "Inicio",
+    "scanner": "Escáner"
+  },
+
   "photoScanner": {
     "sectionTitle": "Míralo. Fotografíalo. Encuéntralo.",
     "sectionDescription": "¿No sabes dónde está un lugar en Marrakech? Sube una foto y deja que Doroob te ayude a localizarlo.",
-    "choosePhoto": "Elige tu foto",
-    "changePhoto": "Cambiar la foto seleccionada",
-    "readyTitle": "¿Listo para descubrir este lugar?",
-    "readyDescription": "Inicia sesión para identificar este lugar y explorar sus alrededores en Marrakech.",
-    "discoverButton": "Descubrir este lugar",
-    "signInRequired": "Inicia sesión para continuar"
+    "choosePhoto": "Elige tu foto"
   },
 
   "footer": {

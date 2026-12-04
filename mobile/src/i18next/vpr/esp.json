@@ -1,0 +1,169 @@
+{
+  "header": {
+    "title": "Encontrar un lugar",
+    "history": "Historial de escaneos"
+  },
+  "idle": {
+    "intro": "Haz o importa una foto de un lugar de Marrakech. Doroob encuentra dónde está.",
+    "dropzone": "Añade una foto del lugar",
+    "dropzoneHint": "Cámara o galería",
+    "addPhoto": "Añadir una foto"
+  },
+  "tips": {
+    "title": "Para una buena foto",
+    "subject": "Encuadra una fachada, una puerta o un monumento",
+    "distance": "Aléjate un poco para mostrar el entorno",
+    "sharp": "Evita las fotos borrosas o muy oscuras"
+  },
+  "source": {
+    "title": "Añadir una foto",
+    "camera": "Hacer una foto",
+    "library": "Elegir de la galería",
+    "cancel": "Cancelar",
+    "openSettings": "Abrir ajustes",
+    "cameraDenied": "El acceso a la cámara está desactivado. Elige una foto de tu galería o permite la cámara en los ajustes.",
+    "pickFailed": "No se ha podido abrir esta foto. Prueba con otra."
+  },
+  "preview": {
+    "photoLabel": "Tu foto",
+    "identify": "Identificar el lugar",
+    "replace": "Cambiar de foto",
+    "remove": "Eliminar la foto",
+    "replaceShort": "Cambiar",
+    "removeShort": "Eliminar",
+    "firstPhoto": "1.ª foto",
+    "secondPhoto": "Nuevo ángulo",
+    "refineHint": "Doroob combinará esta foto con la primera.",
+    "refineHintIndependent": "Doroob analizará esta nueva foto por separado.",
+    "refineAction": "Afinar la ubicación"
+  },
+  "processing": {
+    "title": "Buscando este lugar…",
+    "subtitle": "Comparamos tu foto con imágenes de Marrakech.",
+    "slow": "La búsqueda continúa. Puede tardar unos segundos más.",
+    "cancel": "Cancelar"
+  },
+  "match": {
+    "unnamed": "Lugar identificado",
+    "yourPhoto": "Tu foto",
+    "reference": "Coincidencia encontrada",
+    "noReference": "No hay ninguna imagen de referencia disponible para este lugar.",
+    "imageUnavailable": "Imagen no disponible",
+    "enlarge": "Ampliar: {{label}}",
+    "seeOnMap": "Ver en el mapa",
+    "newScan": "Nuevo escaneo",
+    "discover": "Descubrir este lugar",
+    "disclaimer": "Resultado basado en el parecido visual. Comprueba el entorno cuando llegues.",
+    "announce": "Lugar identificado: {{name}}"
+  },
+  "confidence": {
+    "HIGH": {
+      "label": "Confianza alta",
+      "hint": "La coincidencia es muy parecida a tu foto."
+    },
+    "MEDIUM": {
+      "label": "Confianza media",
+      "hint": "La coincidencia se parece. Compara las dos fotos."
+    },
+    "LOW": {
+      "label": "Confianza baja",
+      "hint": "La coincidencia es incierta. Compara las fotos con atención."
+    }
+  },
+  "credit": {
+    "by": "© {{author}}",
+    "contributors": "© Colaboradores de {{source}}",
+    "viewSource": "Ver la fuente"
+  },
+  "partial": {
+    "title": "Ubicación incierta",
+    "withArea": "Doroob ha encontrado una zona probable de unos {{distance}}, pero no el lugar exacto.",
+    "withoutArea": "Doroob todavía no está seguro de dónde está este lugar.",
+    "advice": "Una foto desde otro ángulo puede ayudar.",
+    "addPhoto": "Añadir otra foto",
+    "seeArea": "Ver la zona en el mapa",
+    "newScan": "Nuevo escaneo"
+  },
+  "noMatch": {
+    "title": "Lugar no reconocido",
+    "message": "No se ha encontrado ninguna coincidencia para esta foto. Prueba otro ángulo, mostrando más el entorno.",
+    "tryAnother": "Probar otra foto"
+  },
+  "errors": {
+    "retry": "Reintentar",
+    "replace": "Cambiar de foto",
+    "optimize": "Reducir y reintentar",
+    "photoKept": "Tu foto se conserva.",
+    "NETWORK": {
+      "title": "Sin conexión",
+      "message": "Comprueba tu conexión a internet y vuelve a intentarlo."
+    },
+    "TIMEOUT": {
+      "title": "Está tardando demasiado",
+      "message": "El análisis no ha terminado a tiempo. Vuelve a intentarlo."
+    },
+    "SERVICE_UNAVAILABLE": {
+      "title": "Servicio no disponible",
+      "message": "El reconocimiento de lugares no está disponible en este momento. Vuelve a intentarlo en unos minutos."
+    },
+    "RATE_LIMITED": {
+      "title": "Demasiados intentos",
+      "message": "Espera un momento y vuelve a intentarlo."
+    },
+    "IMAGE_TOO_LARGE": {
+      "title": "Foto demasiado pesada",
+      "message": "Doroob puede reducirla y volver a intentarlo, o puedes elegir otra foto."
+    },
+    "INVALID_IMAGE": {
+      "title": "No se puede analizar esta foto",
+      "message": "Elige una foto nítida de un lugar exterior."
+    },
+    "BAD_RESPONSE": {
+      "title": "Respuesta inesperada",
+      "message": "El servicio ha enviado una respuesta que Doroob no puede leer. Vuelve a intentarlo."
+    },
+    "NOT_CONFIGURED": {
+      "title": "Servicio no disponible",
+      "message": "El reconocimiento de lugares todavía no está disponible en esta versión de la app."
+    },
+    "UNKNOWN": {
+      "title": "Algo ha fallado",
+      "message": "Vuelve a intentarlo en un momento."
+    }
+  },
+  "quota": {
+    "title": "Escaneos gratuitos agotados",
+    "message": "Inicia sesión o crea una cuenta gratuita para seguir identificando lugares.",
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear una cuenta"
+  },
+  "map": {
+    "close": "Cerrar el mapa",
+    "zoneTitle": "Zona probable",
+    "legendPlace": "Lugar fotografiado",
+    "legendZone": "Zona probable",
+    "legendYou": "Tu posición",
+    "zoneHint": "Zona aproximada de unos {{distance}}. No se conoce el lugar exacto.",
+    "showMyLocation": "Mostrar mi ubicación",
+    "allowLocation": "Permitir la ubicación en los ajustes",
+    "directions": "Ruta a pie",
+    "directionsHint": "Se abre en tu app de mapas",
+    "directionsFailed": "No se ha podido abrir ninguna app de mapas."
+  },
+  "history": {
+    "title": "Historial",
+    "empty": "Los lugares que identifiques aparecerán aquí.",
+    "privacy": "En este teléfono solo se guarda el lugar, nunca tus fotos.",
+    "unnamed": "Lugar identificado",
+    "open": "Mostrar {{name}} en el mapa",
+    "delete": "Eliminar {{name}}",
+    "clear": "Borrar el historial",
+    "confirmClear": "¿Eliminar todo el historial?",
+    "confirm": "Eliminar todo",
+    "cancel": "Cancelar",
+    "close": "Cerrar el historial"
+  },
+  "common": {
+    "close": "Cerrar"
+  }
+}

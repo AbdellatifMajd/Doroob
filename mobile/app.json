@@ -9,7 +9,21 @@
     "plugins": [
       "expo-router",
       "expo-video",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Doroob uses the photo you choose to identify the place you want to find.",
+          "cameraPermission": "Doroob uses the camera to photograph a place and identify it.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Doroob shows your position on the map to guide you to the place you identified."
+        }
+      ]
     ]
   }
 }

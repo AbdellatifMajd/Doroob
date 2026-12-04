@@ -1,0 +1,169 @@
+{
+  "header": {
+    "title": "Find a place",
+    "history": "Scan history"
+  },
+  "idle": {
+    "intro": "Take or import a photo of a place in Marrakech. Doroob finds where it is.",
+    "dropzone": "Add a photo of the place",
+    "dropzoneHint": "Camera or gallery",
+    "addPhoto": "Add a photo"
+  },
+  "tips": {
+    "title": "For a good photo",
+    "subject": "Frame a façade, a gate or a monument",
+    "distance": "Step back to show the surroundings",
+    "sharp": "Avoid blurry or very dark photos"
+  },
+  "source": {
+    "title": "Add a photo",
+    "camera": "Take a photo",
+    "library": "Choose from gallery",
+    "cancel": "Cancel",
+    "openSettings": "Open settings",
+    "cameraDenied": "Camera access is off. Choose a photo from your gallery, or allow the camera in settings.",
+    "pickFailed": "This photo couldn't be opened. Try another one."
+  },
+  "preview": {
+    "photoLabel": "Your photo",
+    "identify": "Identify the place",
+    "replace": "Change photo",
+    "remove": "Remove photo",
+    "replaceShort": "Change",
+    "removeShort": "Remove",
+    "firstPhoto": "1st photo",
+    "secondPhoto": "New angle",
+    "refineHint": "Doroob will combine this photo with your first one.",
+    "refineHintIndependent": "Doroob will analyze this new photo on its own.",
+    "refineAction": "Refine the location"
+  },
+  "processing": {
+    "title": "Looking for this place…",
+    "subtitle": "Comparing your photo with images of Marrakech.",
+    "slow": "Still searching. This can take a few more seconds.",
+    "cancel": "Cancel"
+  },
+  "match": {
+    "unnamed": "Place identified",
+    "yourPhoto": "Your photo",
+    "reference": "Match found",
+    "noReference": "No reference image is available for this place.",
+    "imageUnavailable": "Image unavailable",
+    "enlarge": "Enlarge: {{label}}",
+    "seeOnMap": "See on map",
+    "newScan": "New scan",
+    "discover": "Discover this place",
+    "disclaimer": "Result based on visual similarity. Check the surroundings once you're there.",
+    "announce": "Place identified: {{name}}"
+  },
+  "confidence": {
+    "HIGH": {
+      "label": "High confidence",
+      "hint": "The match looks very close to your photo."
+    },
+    "MEDIUM": {
+      "label": "Medium confidence",
+      "hint": "The match looks similar. Compare the two photos."
+    },
+    "LOW": {
+      "label": "Low confidence",
+      "hint": "The match is uncertain. Compare the photos carefully."
+    }
+  },
+  "credit": {
+    "by": "© {{author}}",
+    "contributors": "© {{source}} contributors",
+    "viewSource": "View source"
+  },
+  "partial": {
+    "title": "Location uncertain",
+    "withArea": "Doroob found a likely area of about {{distance}}, but not the exact spot.",
+    "withoutArea": "Doroob isn't sure where this place is yet.",
+    "advice": "A photo from another angle can help.",
+    "addPhoto": "Add another photo",
+    "seeArea": "See the area on the map",
+    "newScan": "New scan"
+  },
+  "noMatch": {
+    "title": "Place not recognized",
+    "message": "No match was found for this photo. Try another angle, with more of the surroundings.",
+    "tryAnother": "Try another photo"
+  },
+  "errors": {
+    "retry": "Try again",
+    "replace": "Change photo",
+    "optimize": "Reduce and retry",
+    "photoKept": "Your photo is kept.",
+    "NETWORK": {
+      "title": "No connection",
+      "message": "Check your internet connection, then try again."
+    },
+    "TIMEOUT": {
+      "title": "This is taking too long",
+      "message": "The analysis didn't finish in time. Try again."
+    },
+    "SERVICE_UNAVAILABLE": {
+      "title": "Service unavailable",
+      "message": "Place recognition is temporarily unavailable. Try again in a few minutes."
+    },
+    "RATE_LIMITED": {
+      "title": "Too many attempts",
+      "message": "Wait a moment, then try again."
+    },
+    "IMAGE_TOO_LARGE": {
+      "title": "Photo too large",
+      "message": "Doroob can reduce it and try again, or you can choose another photo."
+    },
+    "INVALID_IMAGE": {
+      "title": "This photo can't be analyzed",
+      "message": "Choose a clear photo of an outdoor place."
+    },
+    "BAD_RESPONSE": {
+      "title": "Unexpected answer",
+      "message": "The service sent an answer Doroob couldn't read. Try again."
+    },
+    "NOT_CONFIGURED": {
+      "title": "Service unavailable",
+      "message": "Place recognition isn't available in this version of the app yet."
+    },
+    "UNKNOWN": {
+      "title": "Something went wrong",
+      "message": "Try again in a moment."
+    }
+  },
+  "quota": {
+    "title": "Free scans used up",
+    "message": "Sign in or create a free account to keep identifying places.",
+    "signIn": "Sign in",
+    "signUp": "Create an account"
+  },
+  "map": {
+    "close": "Close map",
+    "zoneTitle": "Likely area",
+    "legendPlace": "Photographed place",
+    "legendZone": "Likely area",
+    "legendYou": "Your position",
+    "zoneHint": "Approximate area of about {{distance}}. The exact spot isn't known.",
+    "showMyLocation": "Show my location",
+    "allowLocation": "Allow location in settings",
+    "directions": "Walking directions",
+    "directionsHint": "Opens in your maps app",
+    "directionsFailed": "No maps app could be opened."
+  },
+  "history": {
+    "title": "History",
+    "empty": "Places you identify will appear here.",
+    "privacy": "Only the place is saved on this phone, never your photos.",
+    "unnamed": "Identified place",
+    "open": "Show {{name}} on the map",
+    "delete": "Delete {{name}}",
+    "clear": "Clear history",
+    "confirmClear": "Delete the whole history?",
+    "confirm": "Delete all",
+    "cancel": "Cancel",
+    "close": "Close history"
+  },
+  "common": {
+    "close": "Close"
+  }
+}

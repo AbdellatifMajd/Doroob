@@ -1,0 +1,17 @@
+.env
+# Données générées
+data/
+
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+
+# Variables d'environnement
+.env
+.env.*
+!.env.example
+
+# Fichiers temporaires
+.DS_Store
+requirements-backup.txt

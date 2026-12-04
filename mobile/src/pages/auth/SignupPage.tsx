@@ -9,7 +9,7 @@ import {
 } from "react-native";
 
 import {Ionicons} from "@expo/vector-icons";
-import {router} from "expo-router";
+import {router, useLocalSearchParams} from "expo-router";
 import AuthLayout from "@/components/auth/AuthLayout";
 import AuthHeader from "@/components/auth/AuthHeader";
 import PrimaryButton from "@/components/auth/PrimaryButton";
@@ -19,6 +19,7 @@ import AuthFooter from "@/components/auth/AuthFooter";
 export default function SignupPage() {
     const [passwordVisible, setPasswordVisible] = useState(false);
     const [selected, setSelected] = useState(false);
+    const { redirect } = useLocalSearchParams();
 
     return (
         <AuthLayout>
@@ -121,7 +122,7 @@ export default function SignupPage() {
 
 
             <AuthFooter message="Vous avez déjà un compte ?"actionText=" Se connecter"
-                        onAction={() => router.replace("auth/LoginPage")}></AuthFooter>
+                        onAction={() => router.replace({ pathname: "/auth/LoginPage", params: redirect ? { redirect } : {} })}></AuthFooter>
         </AuthLayout>
     );
 }
