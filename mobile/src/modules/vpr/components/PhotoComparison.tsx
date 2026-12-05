@@ -3,6 +3,7 @@ import { ImageOff } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from "react-native";
+import { devLog } from "../devLog";
 import { Photo, ReferenceImage } from "../types";
 import { ImageCredit } from "./ImageCredit";
 import { colors } from "./theme";
@@ -73,7 +74,13 @@ function Tile({ image, style, onPress }: TileProps) {
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={200}
-          onError={() => setFailed(true)}
+          onLoad={() => {
+            if (image.reference) devLog("image de référence S3 affichée");
+          }}
+          onError={(event) => {
+            if (image.reference) devLog(`image de référence S3 non chargée : ${event.error}`);
+            setFailed(true);
+          }}
         />
       )}
       <TileLabel label={image.label} />

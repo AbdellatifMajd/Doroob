@@ -35,7 +35,21 @@ Copier `mobile/.env.example` vers `mobile/.env.local` :
 | `EXPO_PUBLIC_VPR_MOCK` | `true` pour utiliser le mock (ignoré en production). |
 | `EXPO_PUBLIC_VPR_MOCK_SCENARIO` | `match`, `partial`, `none`, `invalid`, `quota`, `network`, `timeout`, `unavailable`, `too-large` |
 
-Le mock (`api/mockRecognizePlace.ts`) est clairement identifié : le nom du lieu affiche « (mock) ». Pour le retirer, il suffit de supprimer ce fichier et la ligne `if (vprConfig.useMock)` dans `recognizePlace.ts`.
+Le mock (`api/mockRecognizePlace.ts`) est clairement identifié : le nom du lieu affiche « (mock) ». Pour le retirer, il suffit de supprimer ce fichier et le bloc `if (vprConfig.useMock)` dans `recognizePlace.ts`.
+
+Les variables `EXPO_PUBLIC_*` sont copiées dans le bundle : après une modification, relancer `npx expo start --clear`.
+
+### Traces de développement
+
+En mode développement uniquement (`devLog.ts`), le terminal de `npx expo start` affiche des lignes `[VPR]` pour suivre un test réel :
+
+```
+[VPR] photo préparée : 1600 x 1200 px JPEG en 140 ms
+[VPR] POST http://192.168.1.23:8000/recognitions → HTTP 200 MATCH_FOUND en 1450 ms (envoi de la photo compris)
+[VPR] image de référence S3 affichée
+```
+
+Une ligne `[VPR] MOCK actif` signale que le service n'est pas appelé ; une ligne `injoignable` indique que le téléphone n'atteint pas le service.
 
 ## Contrat API attendu
 
@@ -102,7 +116,7 @@ Règles appliquées côté app :
 
 ## Dépendances backend non satisfaites
 
-1. **Endpoint VPR** exposé selon le contrat ci-dessus. L'idéal est de passer par Laravel (auth, quota), qui relaie vers FastAPI.
+1. **Endpoint VPR** : disponible en local dans `microservices/vpr-service` (`POST /recognitions`), qui fournit aussi les niveaux de confiance, la zone probable et les crédits d'image (points 4 et 6, seuils encore à calibrer). En production, il faudra passer par Laravel (auth, quota), qui relaiera vers FastAPI.
 2. **Quota invité et rate limiting** côté backend, avec le code `GUEST_QUOTA_EXCEEDED`. L'app n'affiche aucun compteur et ne fixe aucune limite.
 3. **Vraie authentification** : `authSlice` ne stocke pas de token. Dès que `state.auth.token` existe, il est envoyé en `Bearer`.
 4. **Niveaux de confiance** `HIGH` / `MEDIUM` / `LOW` calculés côté backend (seuils propres au modèle).

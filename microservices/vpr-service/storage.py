@@ -100,3 +100,15 @@ def get_image(storage_key):
 
     with Image.open(BytesIO(data)) as image:
         return image.convert("RGB")
+
+
+# Génère une URL temporaire pour afficher une image privée dans l'app
+def presigned_url(storage_key, expires_in=3600):
+    return s3.generate_presigned_url(
+        "get_object",
+        Params={
+            "Bucket": BUCKET,
+            "Key": storage_key
+        },
+        ExpiresIn=expires_in
+    )

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { recognizePlace, RecognizeRequest } from "../api/recognizePlace";
+import { devLog } from "../devLog";
 import {
   initialScannerState,
   photosInUse,
@@ -115,7 +116,11 @@ async function recognizeOptimized(
   level: OptimizeLevel,
   request: Omit<RecognizeRequest, "photo">,
 ): Promise<RecognitionResult> {
+  const startedAt = Date.now();
   const optimized = await optimizePhoto(photo, level);
+  devLog(
+    `photo préparée : ${optimized.width} x ${optimized.height} px JPEG en ${Date.now() - startedAt} ms`,
+  );
   try {
     return await recognizePlace({ ...request, photo: optimized });
   } finally {

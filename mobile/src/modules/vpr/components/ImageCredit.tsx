@@ -20,13 +20,13 @@ export function ImageCredit({ image }: { image: ReferenceImage }) {
   return (
     <Text className="text-xs leading-4 text-muted">
       {parts.join(" · ")}
+      {pageUrl ? " · " : null}
       {pageUrl ? (
         <Text
           accessibilityRole="link"
           onPress={() => void Linking.openURL(pageUrl)}
           className="font-semibold text-primary underline"
         >
-          {"  "}
           {t("credit.viewSource")}
         </Text>
       ) : null}
