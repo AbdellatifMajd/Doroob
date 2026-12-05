@@ -15,3 +15,24 @@ __pycache__/
 # Fichiers temporaires
 .DS_Store
 requirements-backup.txt
+
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# VPR generated data
+*.npz
+*.index
+*.index.bak
+
+# Node.js / Expo
+node_modules/
+.expo/
