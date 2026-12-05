@@ -56,3 +56,38 @@ def get_mapillary_images(zone, limit=50):
         })
 
     return images
+
+
+PROVENANCE_FIELDS = "id,sequence,creator,computed_geometry,is_pano"
+
+
+# Provenance des images d'une zone (séquence, auteur), sans retélécharger d'image
+def get_mapillary_provenance(zone, limit=50):
+    if not TOKEN:
+        raise ValueError("MAPILLARY_TOKEN manquant dans .env")
+
+    response = requests.get(
+        API_URL,
+        headers={"Authorization": f"OAuth {TOKEN}"},
+        params={
+            "bbox": ",".join(map(str, zone)),
+            "fields": PROVENANCE_FIELDS,
+            "limit": limit,
+        },
+        timeout=30,
+    )
+
+    response.raise_for_status()
+
+    return [_provenance(image) for image in response.json().get("data", [])]
+
+
+def _provenance(image):
+    creator = image.get("creator") or {}
+    metadata = {
+        "sequence": image.get("sequence"),
+        "creator_id": creator.get("id"),
+        "position_source": "computed" if image.get("computed_geometry") else "gps",
+        "is_pano": image.get("is_pano"),
+    }
+    return image["id"], {key: value for key, value in metadata.items() if value is not None}

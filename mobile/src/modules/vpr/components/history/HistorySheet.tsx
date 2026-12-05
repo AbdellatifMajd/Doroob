@@ -2,7 +2,7 @@ import { MapPin, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, Text, View } from "react-native";
-import { formatScanDate } from "../../services/format";
+import { formatDistance, formatScanDate } from "../../services/format";
 import type { HistoryEntry } from "../../services/historyStorage";
 import { colors, confidenceTone, toneColors } from "../theme";
 import { BottomSheet } from "../ui/BottomSheet";
@@ -58,7 +58,13 @@ interface RowProps {
 function HistoryRow({ entry, onOpen, onDelete }: RowProps) {
   const { t, i18n } = useTranslation("vpr");
   const name = entry.name ?? t("history.unnamed");
-  const details = [entry.category, formatScanDate(entry.scannedAt, i18n.language)]
+  const category = entry.category
+    ? t(`category.${entry.category}`, { defaultValue: entry.category })
+    : undefined;
+  const area = entry.radiusMeters
+    ? t("history.area", { distance: formatDistance(entry.radiusMeters, i18n.language) })
+    : undefined;
+  const details = [category, area, formatScanDate(entry.scannedAt, i18n.language)]
     .filter(Boolean)
     .join(" · ");
   const tone = toneColors[confidenceTone[entry.confidence]];

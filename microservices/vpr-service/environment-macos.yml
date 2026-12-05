@@ -1,0 +1,22 @@
+# Environnement macOS Apple Silicon (MPS), Python 3.12.
+# PyTorch et FAISS viennent de conda-forge et partagent la même libomp (paquet llvm-openmp) :
+# plus de conflit OpenMP, sans lien symbolique ni KMP_DUPLICATE_LIB_OK.
+# Vérifié dans les paquets osx-arm64 : libtorch 2.14.1 et libfaiss 1.14.3 chargent tous deux
+# @rpath/libomp.dylib, et libtorch est lié à Metal et MetalPerformanceShaders (MPS).
+#
+#   conda env create -f environment-macos.yml      (Miniforge : https://conda-forge.org/download)
+#   conda activate doroob-vpr
+name: doroob-vpr
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pytorch=2.14.1
+  - torchvision=0.29.2
+  - faiss-cpu=1.14.3
+  - numpy>=2,<3
+  - llvm-openmp
+  - pip
+  - pip:
+      - -r requirements.txt

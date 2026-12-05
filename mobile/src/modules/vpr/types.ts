@@ -20,10 +20,15 @@ export interface Photo {
   file?: Blob;
 }
 
+/** Place from the backend catalogue. Its location is verified, unlike the photo's position. */
 export interface PlaceInfo {
   id: string;
   name?: string;
+  /** Stable code (mosque, garden, cafe...), translated by the app. */
   category?: string;
+  location?: Coordinates;
+  /** Credit required by the source's licence, e.g. "© OpenStreetMap contributors (ODbL)". */
+  attribution?: string;
 }
 
 /** Reference image returned by the backend, with the credits required by its licence. */
@@ -42,16 +47,25 @@ export interface ProbableArea {
 
 export interface MatchResult {
   status: "MATCH_FOUND";
+  /** Present only when the place is identified: then its location is the map destination. */
   place?: PlaceInfo;
+  /** Map destination: the place's verified location, otherwise the photo's estimated area. */
   location: Coordinates;
   locationLabel?: string;
+  /** Overall confidence: never higher than the weakest of the aspects below. */
   confidence: Confidence;
+  visualConfidence?: Confidence;
+  locationConfidence?: Confidence;
+  placeConfidence?: Confidence;
+  /** Where the photo was probably taken (not where the photographed place is). */
+  estimatedCameraLocation?: ProbableArea;
   referenceImage?: ReferenceImage;
 }
 
 export interface PartialResult {
   status: "PARTIAL_MATCH";
   area?: ProbableArea;
+  visualConfidence?: Confidence;
   /** Present only when the backend can merge a second photo with this scan. */
   refinementToken?: string;
 }
@@ -63,6 +77,11 @@ export interface NoMatchResult {
 export interface InvalidImageResult {
   status: "INVALID_IMAGE";
 }
+
+/** What the map shows: an identified place (with directions) or an uncertain area (without). */
+export type MapTarget =
+  | { kind: "place"; title: string; coordinates: Coordinates }
+  | { kind: "zone"; area: ProbableArea };
 
 export type RecognitionResult =
   | MatchResult

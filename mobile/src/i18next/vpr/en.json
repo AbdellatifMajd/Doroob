@@ -44,7 +44,7 @@
     "cancel": "Cancel"
   },
   "match": {
-    "unnamed": "Place identified",
+    "unnamed": "Place recognized",
     "yourPhoto": "Your photo",
     "reference": "Match found",
     "noReference": "No reference image is available for this place.",
@@ -54,16 +54,19 @@
     "newScan": "New scan",
     "discover": "Discover this place",
     "disclaimer": "Result based on visual similarity. Check the surroundings once you're there.",
-    "announce": "Place identified: {{name}}"
+    "announce": "Place identified: {{name}}",
+    "placeVerified": "Verified location of the place",
+    "estimatedArea": "Name unknown: the photo was taken within an area of about {{distance}}.",
+    "detailsTitle": "Details"
   },
   "confidence": {
     "HIGH": {
       "label": "High confidence",
-      "hint": "The match looks very close to your photo."
+      "hint": "Strong resemblance, and the location is confirmed by several independent sources."
     },
     "MEDIUM": {
       "label": "Medium confidence",
-      "hint": "The match looks similar. Compare the two photos."
+      "hint": "Part of the result is less certain: see the details below."
     },
     "LOW": {
       "label": "Low confidence",
@@ -154,16 +157,48 @@
     "title": "History",
     "empty": "Places you identify will appear here.",
     "privacy": "Only the place is saved on this phone, never your photos.",
-    "unnamed": "Identified place",
+    "unnamed": "Place recognized",
     "open": "Show {{name}} on the map",
     "delete": "Delete {{name}}",
     "clear": "Clear history",
     "confirmClear": "Delete the whole history?",
     "confirm": "Delete all",
     "cancel": "Cancel",
-    "close": "Close history"
+    "close": "Close history",
+    "area": "Area of about {{distance}}"
   },
   "common": {
     "close": "Close"
+  },
+  "aspects": {
+    "visual": "Resemblance",
+    "place": "Place",
+    "location": "Photo position"
+  },
+  "levels": {
+    "HIGH": "high",
+    "MEDIUM": "medium",
+    "LOW": "low"
+  },
+  "category": {
+    "mosque": "Mosque",
+    "place_of_worship": "Place of worship",
+    "monument": "Monument",
+    "museum": "Museum",
+    "palace": "Palace",
+    "garden": "Garden",
+    "park": "Park",
+    "square": "Square",
+    "gate": "Gate",
+    "market": "Market",
+    "restaurant": "Restaurant",
+    "cafe": "Café",
+    "hotel": "Hotel",
+    "guest_house": "Guest house",
+    "riad": "Riad",
+    "tomb": "Tomb",
+    "fountain": "Fountain",
+    "viewpoint": "Viewpoint",
+    "attraction": "Attraction"
   }
 }

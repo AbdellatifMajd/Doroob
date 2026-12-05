@@ -3,7 +3,8 @@ import { Camera, CircleHelp, LockKeyhole, LogIn, UserPlus } from "lucide-react-n
 import { useTranslation } from "react-i18next";
 import type { ScannerActions } from "../hooks/useVprScanner";
 import type { ScannerState } from "../model/scannerMachine";
-import type { MapTarget } from "./map/MapSheet";
+import { mapTargetForMatch } from "../services/mapTarget";
+import type { MapTarget } from "../types";
 import type { ViewerImage } from "./PhotoComparison";
 import { Button } from "./ui/Button";
 import { ErrorView } from "./views/ErrorView";
@@ -55,12 +56,12 @@ export function ScannerStateView({ state, actions, handlers }: Props) {
 
     case "MATCH_FOUND": {
       const { result } = state;
-      const title = result.place?.name ?? t("match.unnamed");
+      const target = mapTargetForMatch(result, t("match.unnamed"));
       return (
         <MatchView
           photo={state.photo}
           result={result}
-          onSeeOnMap={() => handlers.showMap({ kind: "place", title, coordinates: result.location })}
+          onSeeOnMap={target ? () => handlers.showMap(target) : undefined}
           onNewScan={handlers.openSource}
           onEnlarge={handlers.enlarge}
           onDiscover={handlers.discover}

@@ -6,10 +6,12 @@ from PIL import Image
 from tqdm import tqdm
 from dotenv import load_dotenv
 from botocore.config import Config
+from botocore.exceptions import ClientError
 
 load_dotenv()
 
-BUCKET = os.environ["AWS_S3_BUCKET"]
+# Lu dans .env ; son absence n'empêche pas l'import, mais toute opération S3 l'exige
+BUCKET = os.getenv("AWS_S3_BUCKET", "").strip() or None
 
 s3 = boto3.client(
     "s3",
@@ -58,7 +60,7 @@ def upload_image(image, storage_key):
     start = time.perf_counter()
 
     response = s3.put_object(
-        Bucket=BUCKET,
+        Bucket=bucket(),
         Key=storage_key,
         Body=image,
         ContentType="image/jpeg"
@@ -69,7 +71,7 @@ def upload_image(image, storage_key):
     start = time.perf_counter()
 
     s3.head_object(
-        Bucket=BUCKET,
+        Bucket=bucket(),
         Key=storage_key
     )
 
@@ -91,7 +93,7 @@ def upload_image(image, storage_key):
 # Récupère une image depuis S3
 def get_image(storage_key):
     response = s3.get_object(
-        Bucket=BUCKET,
+        Bucket=bucket(),
         Key=storage_key
     )
 
@@ -107,8 +109,21 @@ def presigned_url(storage_key, expires_in=3600):
     return s3.generate_presigned_url(
         "get_object",
         Params={
-            "Bucket": BUCKET,
+            "Bucket": bucket(),
             "Key": storage_key
         },
         ExpiresIn=expires_in
     )
+
+
+def bucket():
+    if not BUCKET:
+        raise RuntimeError("AWS_S3_BUCKET manquant dans .env")
+    return BUCKET
+
+
+# L'image n'existe pas dans le bucket : réessayer ne servira à rien
+def is_missing_object(error) -> bool:
+    if not isinstance(error, ClientError):
+        return False
+    return error.response.get("Error", {}).get("Code") in ("NoSuchKey", "404", "NotFound")

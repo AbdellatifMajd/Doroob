@@ -54,3 +54,26 @@ def test_megaloc_dimension_must_match_the_index():
 def test_missing_index_file_is_reported(tmp_path):
     with pytest.raises(FileNotFoundError, match=r"build_index\.py"):
         load_engine(tmp_path / "megaloc.index")
+
+
+def test_near_duplicates_pairs_references_with_almost_identical_vectors():
+    index = faiss.IndexIDMap2(faiss.IndexFlatIP(4))
+    vectors = np.array([[1, 0, 0, 0], [0.999, 0.045, 0, 0], [0, 1, 0, 0]], dtype=np.float32)
+    vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
+    index.add_with_ids(vectors, np.array([1, 2, 3], dtype=np.int64))
+    engine = Engine(lambda image: vectors[0], index)
+
+    assert engine.near_duplicates([1, 2, 3], threshold=0.95) == [(1, 2)]
+    assert engine.near_duplicates([3], threshold=0.95) == []
+
+
+def test_two_openmp_runtimes_stop_the_service(monkeypatch):
+    import engine as engine_module
+
+    monkeypatch.setattr(engine_module, "openmp_conflict", lambda: "deux copies d'OpenMP")
+    monkeypatch.delenv("KMP_DUPLICATE_LIB_OK", raising=False)
+    with pytest.raises(RuntimeError, match="Conflit OpenMP"):
+        engine_module.check_openmp()
+
+    monkeypatch.setenv("KMP_DUPLICATE_LIB_OK", "TRUE")
+    engine_module.check_openmp()  # toléré, avec un avertissement

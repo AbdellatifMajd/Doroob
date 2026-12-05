@@ -44,7 +44,7 @@
     "cancel": "Annuler"
   },
   "match": {
-    "unnamed": "Lieu identifié",
+    "unnamed": "Lieu reconnu",
     "yourPhoto": "Votre photo",
     "reference": "Correspondance retrouvée",
     "noReference": "Aucune image de référence n'est disponible pour ce lieu.",
@@ -54,16 +54,19 @@
     "newScan": "Nouveau scan",
     "discover": "Découvrir ce lieu",
     "disclaimer": "Résultat fondé sur la ressemblance visuelle. Vérifiez les alentours sur place.",
-    "announce": "Lieu identifié : {{name}}"
+    "announce": "Lieu identifié : {{name}}",
+    "placeVerified": "Position vérifiée du lieu",
+    "estimatedArea": "Nom inconnu : la photo a été prise dans une zone d'environ {{distance}}.",
+    "detailsTitle": "Détail"
   },
   "confidence": {
     "HIGH": {
       "label": "Confiance élevée",
-      "hint": "La correspondance est très proche de votre photo."
+      "hint": "Forte ressemblance, et position confirmée par plusieurs sources indépendantes."
     },
     "MEDIUM": {
       "label": "Confiance moyenne",
-      "hint": "La correspondance est ressemblante. Comparez les deux photos."
+      "hint": "Une partie du résultat est moins sûre : voir le détail ci-dessous."
     },
     "LOW": {
       "label": "Confiance faible",
@@ -154,16 +157,48 @@
     "title": "Historique",
     "empty": "Les lieux que vous identifiez apparaîtront ici.",
     "privacy": "Seul le lieu est enregistré sur ce téléphone, jamais vos photos.",
-    "unnamed": "Lieu identifié",
+    "unnamed": "Lieu reconnu",
     "open": "Afficher {{name}} sur la carte",
     "delete": "Supprimer {{name}}",
     "clear": "Effacer l'historique",
     "confirmClear": "Supprimer tout l'historique ?",
     "confirm": "Tout supprimer",
     "cancel": "Annuler",
-    "close": "Fermer l'historique"
+    "close": "Fermer l'historique",
+    "area": "Zone d'environ {{distance}}"
   },
   "common": {
     "close": "Fermer"
+  },
+  "aspects": {
+    "visual": "Ressemblance",
+    "place": "Lieu",
+    "location": "Position de la photo"
+  },
+  "levels": {
+    "HIGH": "élevée",
+    "MEDIUM": "moyenne",
+    "LOW": "faible"
+  },
+  "category": {
+    "mosque": "Mosquée",
+    "place_of_worship": "Lieu de culte",
+    "monument": "Monument",
+    "museum": "Musée",
+    "palace": "Palais",
+    "garden": "Jardin",
+    "park": "Parc",
+    "square": "Place",
+    "gate": "Porte",
+    "market": "Marché",
+    "restaurant": "Restaurant",
+    "cafe": "Café",
+    "hotel": "Hôtel",
+    "guest_house": "Maison d'hôtes",
+    "riad": "Riad",
+    "tomb": "Tombeau",
+    "fountain": "Fontaine",
+    "viewpoint": "Point de vue",
+    "attraction": "Site touristique"
   }
 }

@@ -1,16 +1,22 @@
-import torch
+"""Recherche manuelle : affiche les 5 références les plus proches d'une photo donnée.
+
+Utilisation : python search_megaloc.py chemin/vers/photo.jpg
+"""
+import argparse
+
+import torch  # noqa: F401 (chargé avant faiss, comme dans le service)
 from megaloc import generate_embedding
 import faiss
 import numpy as np
 import matplotlib.pyplot as plt
 from time import perf_counter
 from PIL import Image
+from config import load_settings
 from database import get_connection
+from engine import check_openmp
 from storage import get_image
 
 TOP_K = 5
-INDEX_PATH = "data/megaloc.index"
-QUERY_IMAGE = "benchmark/queries/image7.png"
 
 
 # Récupère les métadonnées des images retrouvées
@@ -28,15 +34,16 @@ def get_references(ids):
 
 
 # Recherche les images similaires dans FAISS
-def run():
-    index = faiss.read_index(INDEX_PATH)
+def run(query_path):
+    check_openmp()
+    index = faiss.read_index(str(load_settings().index_path))
 
     print(f"Références indexées : {index.ntotal}")
 
     if index.ntotal == 0:
         raise ValueError("Index vide")
 
-    with Image.open(QUERY_IMAGE) as image:
+    with Image.open(query_path) as image:
         query_image = image.convert("RGB")
 
     start = perf_counter()
@@ -123,4 +130,6 @@ def display_results(query_image, matches, references):
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description="Top 5 des références pour une photo")
+    parser.add_argument("image", help="photo à rechercher (JPEG, PNG...)")
+    run(parser.parse_args().image)

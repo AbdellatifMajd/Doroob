@@ -51,9 +51,9 @@ En mode développement uniquement (`devLog.ts`), le terminal de `npx expo start`
 
 Une ligne `[VPR] MOCK actif` signale que le service n'est pas appelé ; une ligne `injoignable` indique que le téléphone n'atteint pas le service.
 
-## Contrat API attendu
+## Contrat API
 
-> Le contrat réel du microservice n'est pas dans ce dépôt. Celui-ci est le **contrat cible** implémenté par `api/contract.ts`. Si le backend diffère, seul ce fichier doit changer.
+> Implémenté par `microservices/vpr-service` (`POST /recognitions`) et lu par `api/contract.ts` : si le contrat change, seul ce fichier change côté app. Référence complète : `microservices/vpr-service/README.md`.
 
 ### Requête
 
@@ -61,34 +61,53 @@ Une ligne `[VPR] MOCK actif` signale que le service n'est pas appelé ; une lign
 
 | Champ / en-tête | Contenu |
 | --- | --- |
-| `image` | JPEG, côté le plus long ≤ 1600 px (≤ 1024 px après « Réduire et réessayer »), orientation EXIF appliquée |
-| `refinement_token` | Optionnel : deuxième photo après un `PARTIAL_MATCH` (voir plus bas) |
-| `Accept-Language` | `en`, `fr`, `es` ou `it` : pour localiser `place.name` et `place.category` |
+| `image` | JPEG `photo.jpg`, côté le plus long ≤ 1600 px (≤ 1024 px après « Réduire et réessayer »), orientation EXIF appliquée. Natif : `File` d'expo-file-system envoyé par `expo/fetch` ; web : `Blob` du sélecteur |
+| `refinement_token` | Optionnel : deuxième photo après un `PARTIAL_MATCH` (pas encore géré par le service) |
+| `Accept-Language` | `en`, `fr`, `es` ou `it` : langue de `place.name` |
 | `Authorization` | `Bearer <token>` si l'utilisateur est connecté (voir dépendances) |
 
 ### Réponses 200 (états métier explicites)
 
+Lieu identifié : `location` est la position **vérifiée du lieu** (catalogue), seule destination proposée avec un itinéraire.
+
 ```json
 {
   "status": "MATCH_FOUND",
-  "place": { "id": "place-id", "name": "Mosquée Koutoubia", "category": "Monument" },
-  "location": { "latitude": 31.625, "longitude": -7.989, "label": "Médina, Marrakech" },
+  "confidence": "MEDIUM",
+  "visualConfidence": "HIGH",
+  "placeConfidence": "MEDIUM",
+  "locationConfidence": "LOW",
+  "location": { "latitude": 31.62367, "longitude": -7.99372 },
+  "place": {
+    "id": "osm:way/42", "name": "Mosquée Koutoubia", "category": "mosque",
+    "location": { "latitude": 31.62367, "longitude": -7.99372 },
+    "source": "openstreetmap", "attribution": "© OpenStreetMap contributors (ODbL)"
+  },
+  "referenceImage": { "url": "https://…", "source": "flickr", "license": "CC BY 2.0", "pageUrl": "https://…" }
+}
+```
+
+Lieu non identifié mais position de prise de vue confirmée : la carte montre une **zone** (cercle), sans itinéraire.
+
+```json
+{
+  "status": "MATCH_FOUND",
   "confidence": "HIGH",
-  "referenceImage": {
-    "url": "https://…",
-    "source": "mapillary",
-    "author": "nom de l'auteur",
-    "license": "CC BY-SA 4.0",
-    "pageUrl": "https://www.mapillary.com/app/?pKey=…"
-  }
+  "visualConfidence": "HIGH",
+  "locationConfidence": "HIGH",
+  "location": { "latitude": 31.6238, "longitude": -7.9934 },
+  "estimatedCameraLocation": { "center": { "latitude": 31.6238, "longitude": -7.9934 }, "radiusMeters": 100 },
+  "referenceImage": { "url": "https://…", "source": "mapillary", "license": "CC BY-SA 4.0", "pageUrl": "https://…" }
 }
 ```
 
 ```json
 {
   "status": "PARTIAL_MATCH",
-  "area": { "center": { "latitude": 31.62, "longitude": -7.98 }, "radiusMeters": 250 },
-  "refinementToken": "opaque-token"
+  "visualConfidence": "HIGH",
+  "locationConfidence": "LOW",
+  "probableArea": { "center": { "latitude": 31.62, "longitude": -7.98 }, "radiusMeters": 250 },
+  "area": { "center": { "latitude": 31.62, "longitude": -7.98 }, "radiusMeters": 250 }
 }
 ```
 
@@ -98,10 +117,11 @@ Une ligne `[VPR] MOCK actif` signale que le service n'est pas appelé ; une lign
 ```
 
 Règles appliquées côté app :
-- `confidence` vaut `HIGH`, `MEDIUM` ou `LOW` et est **décidée par le backend**. Un score brut (MegaLoc / FAISS) est refusé et traité comme une réponse invalide.
-- `place`, `category`, `label`, `referenceImage` et `area` sont facultatifs : sans eux, l'app n'invente rien (coordonnées affichées, comparaison sans image, pas de zone).
-- `referenceImage` ne doit contenir que des images **autorisées à l'affichage**. Les crédits (`author`, `license`, `pageUrl`) sont affichés sous l'image.
-- Les alias snake_case (`reference_image`, `refinement_token`, `radius_meters`, `page_url`, `lat`/`lng`) sont acceptés.
+- Toutes les confiances valent `HIGH`, `MEDIUM` ou `LOW` et sont **décidées par le backend** ; `confidence` n'est jamais plus haute que la plus faible des autres. Aucun score brut ni pourcentage n'est affiché.
+- « See on map » (`services/mapTarget.ts`) : lieu identifié → marqueur sur `place.location` et itinéraire à pied ; sinon `estimatedCameraLocation` → zone sans itinéraire ; sans l'un ni l'autre → pas de carte.
+- `place`, `referenceImage`, `estimatedCameraLocation` et `probableArea` sont facultatifs : sans eux, l'app n'invente rien.
+- `referenceImage` ne contient que des images **autorisées à l'affichage**, avec leurs crédits ; `place.attribution` est affichée sous le nom du lieu.
+- `area` est l'ancien nom de `probableArea`, encore envoyé pour les versions précédentes de l'app. Les alias snake_case sont acceptés.
 
 ### Erreurs
 
@@ -116,7 +136,7 @@ Règles appliquées côté app :
 
 ## Dépendances backend non satisfaites
 
-1. **Endpoint VPR** : disponible en local dans `microservices/vpr-service` (`POST /recognitions`), qui fournit aussi les niveaux de confiance, la zone probable et les crédits d'image (points 4 et 6, seuils encore à calibrer). En production, il faudra passer par Laravel (auth, quota), qui relaiera vers FastAPI.
+1. **Endpoint VPR** : disponible en local dans `microservices/vpr-service` (`POST /recognitions`), qui fournit les confiances séparées, le lieu identifié (catalogue OpenStreetMap), la zone probable et les crédits d'image (points 4 et 6 ; règles encore à calibrer). En production, il faudra passer par Laravel (auth, quota), qui relaiera vers FastAPI.
 2. **Quota invité et rate limiting** côté backend, avec le code `GUEST_QUOTA_EXCEEDED`. L'app n'affiche aucun compteur et ne fixe aucune limite.
 3. **Vraie authentification** : `authSlice` ne stocke pas de token. Dès que `state.auth.token` existe, il est envoyé en `Bearer`.
 4. **Niveaux de confiance** `HIGH` / `MEDIUM` / `LOW` calculés côté backend (seuils propres au modèle).

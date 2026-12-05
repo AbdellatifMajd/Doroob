@@ -1,2 +1,4 @@
+# Tests et vérifications (aucun modèle, aucune base, aucun accès S3 nécessaires)
 pytest>=9.0
 httpx2>=2.18
+ruff>=0.17

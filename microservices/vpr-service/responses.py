@@ -1,5 +1,6 @@
-"""Réponses JSON envoyées à l'app mobile (contrat : mobile/src/modules/vpr/README.md)."""
-from decision import Candidate, Decision, Match, Partial
+"""Réponses JSON envoyées à l'app mobile (contrat : README.md, « Contrat de l'API »)."""
+from candidates import Candidate, PlaceLink
+from decision import Area, Decision, Match, Partial
 from geo import distance_m
 
 MAPILLARY_LICENSE = "CC BY-SA 4.0"
@@ -13,13 +14,24 @@ FLICKR_LICENSES = {
     12: "CC BY-SA 4.0",
 }
 
+# Données de lieux : nom public de la source et mention exigée par sa licence
+PLACE_SOURCES = {
+    "osm": ("openstreetmap", "© OpenStreetMap contributors (ODbL)"),
+}
 
-def to_payload(decision: Decision, presign) -> dict:
+
+def to_payload(decision: Decision, presign, language: str = "en") -> dict:
     if isinstance(decision, Match):
-        return _match(decision, presign)
+        return _match(decision, presign, language)
     if isinstance(decision, Partial):
         return _partial(decision)
     return {"status": "NO_MATCH"}
+
+
+# Langue préférée de l'app : "fr-FR,fr;q=0.9" -> "fr"
+def preferred_language(accept_language: str | None) -> str:
+    first = (accept_language or "en").split(",")[0]
+    return first.split(";")[0].split("-")[0].strip().lower() or "en"
 
 
 # Détail des candidats, seulement si VPR_DEBUG=true (calibrage des seuils)
@@ -31,32 +43,59 @@ def debug_payload(candidates: list[Candidate], decision: Decision) -> dict:
                 "id": c.reference_id,
                 "score": round(c.score, 4),
                 "distanceMeters": _distance_from(origin, c),
+                "places": [link.name for link in c.places],
             }
             for c in candidates
         ]
     }
 
 
-def _match(match: Match, presign) -> dict:
+def _match(match: Match, presign, language: str) -> dict:
     payload = {
         "status": "MATCH_FOUND",
-        "location": _point(match.latitude, match.longitude),
         "confidence": match.confidence,
+        "visualConfidence": match.visual,
+        "locationConfidence": match.location.confidence,
+        # Destination de la carte : lieu vérifié, sinon centre de la zone de prise de vue
+        "location": _point(*match.destination),
     }
-    image = reference_image(match.best, presign)
+    if match.place.link:
+        payload["placeConfidence"] = match.place.confidence
+        payload["place"] = _place(match.place.link, language)
+    if match.location.area:
+        payload["estimatedCameraLocation"] = _area(match.location.area)
+
+    image = reference_image(match.reference, presign)
     if image:
         payload["referenceImage"] = image
     return payload
 
 
 def _partial(partial: Partial) -> dict:
-    payload = {"status": "PARTIAL_MATCH"}
-    if partial.center:
-        payload["area"] = {
-            "center": _point(*partial.center),
-            "radiusMeters": partial.radius_m,
-        }
+    payload = {
+        "status": "PARTIAL_MATCH",
+        "visualConfidence": partial.visual,
+        "locationConfidence": partial.location.confidence,
+    }
+    if partial.location.area:
+        area = _area(partial.location.area)
+        payload["probableArea"] = area
+        payload["area"] = area  # ancien nom, gardé pour les versions précédentes de l'app
     return payload
+
+
+def _place(link: PlaceLink, language: str) -> dict:
+    source, attribution = PLACE_SOURCES.get(link.source, (link.source, None))
+    place = {
+        "id": f"{link.source}:{link.external_id}" if link.external_id else str(link.place_id),
+        "name": (link.names or {}).get(language) or link.name,
+        "category": link.category,
+        "location": _point(link.latitude, link.longitude),
+        "source": source,
+    }
+    if attribution:
+        place["attribution"] = attribution
+    return place
 
 
 # Image de référence privée (URL S3 temporaire) et crédits exigés par sa licence
@@ -91,6 +130,10 @@ def _flickr_credits(metadata: dict) -> dict:
     return {key: value for key, value in credits.items() if value}
 
 
+def _area(area: Area) -> dict:
+    return {"center": _point(area.latitude, area.longitude), "radiusMeters": area.radius_m}
+
+
 def _distance_from(origin, candidate: Candidate) -> int | None:
     if not origin:
         return None
@@ -99,9 +142,9 @@ def _distance_from(origin, candidate: Candidate) -> int | None:
 
 def _decided_point(decision: Decision):
     if isinstance(decision, Match):
-        return decision.latitude, decision.longitude
-    if isinstance(decision, Partial):
-        return decision.center
+        return decision.destination
+    if isinstance(decision, Partial) and decision.location.area:
+        return decision.location.area.latitude, decision.location.area.longitude
     return None
 
 

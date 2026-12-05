@@ -31,7 +31,10 @@ export function useScanHistory() {
   }, [commit]);
 
   const add = useCallback(
-    (result: MatchResult) => commit(addEntry(current.current, toHistoryEntry(result))),
+    (result: MatchResult) => {
+      const entry = toHistoryEntry(result);
+      if (entry) commit(addEntry(current.current, entry));
+    },
     [commit],
   );
 

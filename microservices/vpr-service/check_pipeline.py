@@ -1,34 +1,37 @@
-"""Vérifie la vraie chaîne de reconnaissance avant le premier test depuis le téléphone.
+"""Vérifie la vraie chaîne de reconnaissance avant un test depuis le téléphone.
 
 Mêmes fonctions que le service, aucune doublure, aucune écriture (ni base, ni index, ni S3) :
-  1. PostgreSQL répond et contient les références
-  2. l'index FAISS existant se charge avec MegaLoc (IDs, similarité cosinus, dimension)
-  3. les IDs de l'index existent dans reference_images
-  4. une image de référence se télécharge par son URL S3 signée, comme dans l'app
-  5. cette image, passée dans la chaîne du service, retrouve son vecteur de l'index
-  6. adresse du service à mettre dans mobile/.env.local
+  1. configuration (.env) valide
+  2. PostgreSQL, PostGIS et catalogue des lieux
+  3. index FAISS existant + MegaLoc (device, OpenMP, version et empreinte du modèle, dimension)
+  4. IDs de l'index présents dans reference_images
+  5. cohérence fichiers d'embeddings / index
+  6. images de référence lues par URL S3 signée, comme dans l'app
+  7. ces images, passées dans la chaîne du service, retrouvent leur vecteur de l'index
+  8. adresse du service à mettre dans mobile/.env.local
 
 À lancer avant le service, pas en même temps : il charge lui aussi l'index en mémoire.
-    python check_pipeline.py
+    python check_pipeline.py [--samples 3]
 """
+import argparse
 import random
 import re
 import socket
 import sys
 import time
 
+import numpy as np
 import requests
 
-from config import load_settings
-from database import get_connection
+from config import ConfigError, load_settings
 from decision import decide
 from engine import load_engine
-from references import ReferencesUnavailable, find_candidates, reference_coverage
+from references import ReferencesUnavailable, find_candidates, reference_coverage, schema_status
 from request_log import TOP_LOGGED, describe_result, explain
 from upload import decode_image
 
 PORT = 8000
-SAMPLE_SIZE = 20
+SAMPLE_POOL = 50
 # Une référence repassée dans la chaîne doit retrouver (presque) son propre vecteur :
 # au-dessous, le service ne calcule pas les vecteurs comme generate_embeddings.py
 SAME_IMAGE_MIN_SIMILARITY = 0.95
@@ -39,13 +42,16 @@ class CheckFailed(Exception):
 
 
 def main() -> int:
-    settings = load_settings()
+    args = parse_args()
     try:
-        check_database()
+        settings = check_config()
+        schema = check_database()
         engine = check_engine(settings)
-        reference = check_ids(engine)
-        data = check_s3(reference)
-        check_self_recognition(engine, data, reference, settings)
+        references = check_ids(engine, args.samples, schema["places"])
+        check_consistency(engine, settings)
+        for reference in references:
+            data = check_s3(reference)
+            check_self_recognition(engine, data, reference, settings, schema["places"])
     except CheckFailed as error:
         print(f"\n❌ {error}")
         return 1
@@ -54,37 +60,69 @@ def main() -> int:
     return 0
 
 
-def check_database() -> None:
-    title("1. PostgreSQL")
+def check_config():
+    title("1. Configuration (.env)")
     try:
-        with get_connection() as conn:
-            with conn.cursor() as cursor:
-                cursor.execute("SELECT COUNT(*), COUNT(storage_key) FROM reference_images")
-                total, stored = cursor.fetchone()
-    except Exception as error:
+        settings = load_settings()
+    except ConfigError as error:
+        raise CheckFailed(str(error)) from error
+
+    ok(f"device demandé : {settings.device} | environnement : {settings.environment}"
+       f" | index : {settings.index_path}")
+    return settings
+
+
+def check_database() -> dict:
+    title("2. PostgreSQL, PostGIS et catalogue des lieux")
+    try:
+        schema = schema_status()
+    except ReferencesUnavailable as error:
         raise CheckFailed(f"PostgreSQL injoignable : {error} (vérifie DB_* dans .env)") from error
 
-    ok(f"{total} références, dont {stored} avec une image dans S3")
+    if not schema["postgis"]:
+        raise CheckFailed("PostGIS absent : applique les migrations (CREATE EXTENSION postgis)")
+    ok(f"PostGIS {schema['postgis']}")
+    if schema["places"]:
+        ok(f"catalogue : {schema['placeCount']} lieux, {schema['linkCount']} associations")
+    else:
+        warn("tables places absentes : aucun lieu ne sera nommé (migrations, import_places.py)")
+    return schema
 
 
 def check_engine(settings):
-    title("2. Index FAISS existant + MegaLoc")
+    title("3. Index FAISS existant + MegaLoc")
     try:
         engine = load_engine(settings.index_path)
     except Exception as error:
         raise CheckFailed(f"Moteur indisponible : {error}") from error
 
     ok(f"{settings.index_path} : {engine.size} vecteurs de dimension {engine.dimension}")
-    ok(f"MegaLoc sur {engine.device}, même dimension que l'index")
+    ok(f"MegaLoc sur {engine.device}, une seule bibliothèque OpenMP, même dimension que l'index")
+    for warning in engine.warnings:
+        warn(warning)
     return engine
 
 
-def check_ids(engine):
-    title("3. IDs FAISS dans reference_images")
+# Fichiers .npz, index et base doivent décrire les mêmes références
+def check_consistency(engine, settings) -> None:
+    title("5. Cohérence fichiers d'embeddings / index")
+    indexed = set(engine.reference_ids())
+    stored = _ids_in_files(settings.embeddings_dir)
+    report = ok if stored == indexed else warn
+    report(f"{len(stored)} embeddings dans {settings.embeddings_dir.name}/,"
+           f" {len(indexed)} dans l'index")
+    if stored - indexed:
+        warn(f"{len(stored - indexed)} embeddings pas encore indexés : relance build_index.py")
+    if indexed - stored:
+        warn(f"{len(indexed - stored)} vecteurs de l'index sans fichier d'embeddings")
+
+
+def check_ids(engine, samples: int, with_places: bool):
+    title("4. IDs FAISS dans reference_images")
     ids = engine.reference_ids()
     try:
         found, with_image = reference_coverage(ids)
-        reference = pick_reference(ids)
+        references = pick_references(ids, samples, with_places)
     except ReferencesUnavailable as error:
         raise CheckFailed(f"PostgreSQL injoignable : {error}") from error
 
@@ -92,27 +130,29 @@ def check_ids(engine):
         raise CheckFailed("Aucun ID de l'index n'existe dans reference_images : autre base ?")
     report = ok if found == len(ids) else warn
     report(f"{found} / {len(ids)} IDs retrouvés, dont {with_image} avec une image S3")
-    return reference
+    return references
 
 
-# Une référence indexée au hasard, avec son image dans S3
-def pick_reference(ids: list[int]):
-    sample = random.sample(ids, min(SAMPLE_SIZE, len(ids)))
-    for candidate in find_candidates([(reference_id, 1.0) for reference_id in sample]):
-        if candidate.storage_key:
-            return candidate
-    raise CheckFailed("Aucune référence de l'échantillon n'a d'image S3 (storage_key vide)")
+# Références indexées au hasard, avec leur image dans S3
+def pick_references(ids: list[int], samples: int, with_places: bool):
+    pool = random.sample(ids, min(SAMPLE_POOL, len(ids)))
+    found = find_candidates([(reference_id, 1.0) for reference_id in pool], with_places)
+    stored = [candidate for candidate in found if candidate.storage_key]
+    if not stored:
+        raise CheckFailed("Aucune référence de l'échantillon n'a d'image S3 (storage_key vide)")
+    return stored[:samples]
 
 
 def check_s3(reference) -> bytes:
-    title("4. Image de référence par URL S3 signée (comme dans l'app)")
+    title(f"6. Image de référence {reference.reference_id} par URL S3 signée (comme dans l'app)")
     try:
         from storage import presigned_url, s3
+        url = presigned_url(reference.storage_key, 300)
     except Exception as error:
         message = f"Configuration S3 incomplète : {error!r} (vérifie AWS_* dans .env)"
         raise CheckFailed(message) from error
 
-    response = requests.get(presigned_url(reference.storage_key, 300), timeout=30)
+    response = requests.get(url, timeout=30)
     if response.status_code != 200:
         raise CheckFailed(s3_error(response, s3.meta.region_name))
 
@@ -128,19 +168,20 @@ def s3_error(response, region: str) -> str:
     return f"S3 refuse l'URL signée : {code} {message} (région utilisée : {region}).{hint}"
 
 
-def check_self_recognition(engine, data: bytes, reference, settings) -> None:
-    title("5. Auto-reconnaissance : l'image de référence passe dans la chaîne du service")
+def check_self_recognition(engine, data: bytes, reference, settings, with_places: bool) -> None:
+    title("7. Auto-reconnaissance : cette image passe dans la chaîne du service")
     started = time.perf_counter()
     vector = engine.embed(decode_image(data))
     embedded = time.perf_counter()
     results = engine.nearest(vector, settings.top_k)
     print(f"   MegaLoc {_ms(started, embedded)} ms | FAISS {_ms(embedded, time.perf_counter())} ms")
 
-    candidates = find_candidates(results)
-    decision = decide(candidates, settings.rules)
+    candidates = find_candidates(results, with_places)
+    ids = [reference_id for reference_id, _ in results]
+    duplicates = engine.near_duplicates(ids, settings.rules.duplicate_similarity)
+    decision = decide(candidates, settings.rules, duplicates)
     print_results(results, candidates)
-    print(f"   décision : {explain(decision, candidates, settings.rules)}")
-
+    print(f"   décision : {explain(decision, settings.rules)}")
     rank = _rank_of(reference.reference_id, results)
     check_same_vector(engine, vector, reference.reference_id, rank)
 
@@ -173,18 +214,18 @@ def print_results(results, candidates) -> None:
 
 
 def print_phone_setup() -> None:
-    title("6. Test depuis le téléphone (même Wi-Fi que le Mac)")
-    ip = lan_ip() or "<IP du Mac>"
+    title("8. Test depuis le téléphone (même Wi-Fi que l'ordinateur)")
+    ip = lan_ip() or "<IP de l'ordinateur>"
     print(f"   Service   : uvicorn main:app --host 0.0.0.0 --port {PORT}")
     print(f"   Téléphone : ouvre http://{ip}:{PORT}/health dans le navigateur (\"ready\": true)")
     print("   mobile/.env.local :")
     print(f"     EXPO_PUBLIC_VPR_API_URL=http://{ip}:{PORT}/recognitions")
     print("     EXPO_PUBLIC_VPR_MOCK=false")
     print("   puis, dans mobile : npx expo start --clear")
-    print("   (VPN actif ou mauvaise IP ? l'adresse Wi-Fi du Mac : ipconfig getifaddr en0)")
+    print("   (VPN actif ou mauvaise IP ? sur Mac, l'adresse Wi-Fi : ipconfig getifaddr en0)")
 
 
-# Adresse du Mac sur le réseau local (aucun paquet envoyé : simple choix de route UDP)
+# Adresse de l'ordinateur sur le réseau local (aucun paquet envoyé : simple choix de route UDP)
 def lan_ip() -> str | None:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         try:
@@ -192,6 +233,14 @@ def lan_ip() -> str | None:
             return sock.getsockname()[0]
         except OSError:
             return None
+
+
+def _ids_in_files(folder) -> set[int]:
+    ids: set[int] = set()
+    for path in folder.glob("*.npz"):
+        with np.load(path) as data:
+            ids.update(data["ids"].tolist())
+    return ids
 
 
 def _rank_of(reference_id: int, results: list[tuple[int, float]]) -> int | None:
@@ -220,6 +269,13 @@ def ok(text: str) -> None:
 
 def warn(text: str) -> None:
     print(f"   ⚠️  {text}")
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--samples", type=int, default=3,
+                        help="références testées de bout en bout (défaut : 3)")
+    return parser.parse_args()
 
 
 if __name__ == "__main__":

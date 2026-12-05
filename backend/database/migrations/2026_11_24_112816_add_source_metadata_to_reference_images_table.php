@@ -22,7 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('reference_images', function (Blueprint $table) {
-            //
+            $table->dropColumn('source_metadata');
         });
     }
 };

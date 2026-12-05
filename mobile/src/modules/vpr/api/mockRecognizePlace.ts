@@ -49,11 +49,21 @@ function mockMatch(): RecognitionResult {
   const reference = Asset.fromModule(
     require("../../../../assets/images/koutoubia.webp"),
   );
+  const placeLocation = { latitude: 31.6237, longitude: -7.9933 };
   return {
     status: "MATCH_FOUND",
-    place: { id: "mock-koutoubia", name: "Koutoubia (mock)", category: "Monument" },
-    location: { latitude: 31.6237, longitude: -7.9933 },
-    confidence: "HIGH",
+    place: {
+      id: "mock-koutoubia",
+      name: "Koutoubia (mock)",
+      category: "mosque",
+      location: placeLocation,
+      attribution: "Données de démonstration",
+    },
+    location: placeLocation,
+    confidence: "MEDIUM",
+    visualConfidence: "HIGH",
+    placeConfidence: "MEDIUM",
+    locationConfidence: "LOW",
     referenceImage: {
       url: reference.uri,
       source: "mock",

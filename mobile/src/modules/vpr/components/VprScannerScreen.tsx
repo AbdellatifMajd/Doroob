@@ -16,9 +16,11 @@ import { useVprScanner } from "../hooks/useVprScanner";
 import { ScannerState, visibleState } from "../model/scannerMachine";
 import { discoveryHref } from "../services/discovery";
 import type { HistoryEntry } from "../services/historyStorage";
+import { mapTargetForHistory } from "../services/mapTarget";
+import type { MapTarget } from "../types";
 import { HistorySheet } from "./history/HistorySheet";
 import { ImageViewer } from "./ImageViewer";
-import { MapSheet, MapTarget } from "./map/MapSheet";
+import { MapSheet } from "./map/MapSheet";
 import type { ViewerImage } from "./PhotoComparison";
 import { PhotoSourceSheet } from "./PhotoSourceSheet";
 import { ScannerHeader } from "./ScannerHeader";
@@ -47,13 +49,7 @@ export function VprScannerScreen() {
 
   const openFromHistory = (entry: HistoryEntry) => {
     setHistoryVisible(false);
-    afterHistoryClosed.schedule(() =>
-      setMapTarget({
-        kind: "place",
-        title: entry.name ?? t("history.unnamed"),
-        coordinates: entry.coordinates,
-      }),
-    );
+    afterHistoryClosed.schedule(() => setMapTarget(mapTargetForHistory(entry, t("history.unnamed"))));
   };
 
   const shown = visibleState(state);

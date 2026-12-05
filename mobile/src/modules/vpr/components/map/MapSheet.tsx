@@ -12,16 +12,14 @@ import type { PlaceMapRegion } from "../../../../components/landing/PlaceMap/Pla
 import { useUserLocation } from "../../hooks/useUserLocation";
 import { openWalkingDirections } from "../../services/directions";
 import { formatDistance } from "../../services/format";
-import { Coordinates, ProbableArea } from "../../types";
+import { Coordinates, MapTarget } from "../../types";
 import { colors } from "../theme";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { MapLegend } from "./MapLegend";
 import { ZoneCircle } from "./ZoneCircle";
 
-export type MapTarget =
-  | { kind: "place"; title: string; coordinates: Coordinates }
-  | { kind: "zone"; area: ProbableArea };
+export type { MapTarget };
 
 interface Props {
   target: MapTarget | null;

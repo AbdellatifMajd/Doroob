@@ -57,7 +57,13 @@ function parsePlace(value: unknown): PlaceInfo | undefined {
   if (!isObject(value)) return undefined;
   const id = asString(value.id);
   if (!id) return undefined;
-  return { id, name: asString(value.name), category: asString(value.category) };
+  return {
+    id,
+    name: asString(value.name),
+    category: asString(value.category),
+    location: parseCoordinates(value.location),
+    attribution: asString(value.attribution),
+  };
 }
 
 function parseReferenceImage(value: unknown): ReferenceImage | undefined {
@@ -96,6 +102,12 @@ function parseMatch(body: Json): MatchResult {
     location,
     locationLabel,
     confidence,
+    visualConfidence: parseConfidence(field(body, "visualConfidence", "visual_confidence")),
+    locationConfidence: parseConfidence(field(body, "locationConfidence", "location_confidence")),
+    placeConfidence: parseConfidence(field(body, "placeConfidence", "place_confidence")),
+    estimatedCameraLocation: parseArea(
+      field(body, "estimatedCameraLocation", "estimated_camera_location"),
+    ),
     referenceImage: parseReferenceImage(
       field(body, "referenceImage", "reference_image"),
     ),
@@ -105,7 +117,8 @@ function parseMatch(body: Json): MatchResult {
 function parsePartial(body: Json): PartialResult {
   return {
     status: "PARTIAL_MATCH",
-    area: parseArea(field(body, "area", "probableArea", "probable_area")),
+    area: parseArea(field(body, "probableArea", "probable_area", "area")),
+    visualConfidence: parseConfidence(field(body, "visualConfidence", "visual_confidence")),
     refinementToken: asString(
       field(body, "refinementToken", "refinement_token"),
     ),

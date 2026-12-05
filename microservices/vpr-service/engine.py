@@ -1,17 +1,24 @@
 """Moteur de recherche : MegaLoc + index FAISS existant, chargés une seule fois au démarrage."""
+import logging
 import threading
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
+from index_manifest import compatibility, read_manifest
+from runtime_checks import openmp_conflict, tolerated_by_user
+
+logger = logging.getLogger("vpr")
+
 
 class Engine:
-    def __init__(self, embed, index, device: str = "inconnu"):
+    def __init__(self, embed, index, device: str = "inconnu", warnings=()):
         self._embed = embed
         self._index = index
         self._lock = threading.Lock()  # un seul calcul MegaLoc à la fois (GPU / MPS)
         self.device = device
+        self.warnings = list(warnings)
 
     @property
     def size(self) -> int:
@@ -36,13 +43,26 @@ class Engine:
             if reference_id != -1
         ]
 
+    # Paires de références presque identiques (même photo publiée deux fois, rafale...)
+    def near_duplicates(self, reference_ids: list[int], threshold: float) -> list[tuple[int, int]]:
+        if len(reference_ids) < 2:
+            return []
+        vectors = np.stack([self.stored_vector(reference_id) for reference_id in reference_ids])
+        similarity = vectors @ vectors.T
+        return [
+            (a, b)
+            for i, a in enumerate(reference_ids)
+            for j, b in enumerate(reference_ids)
+            if i < j and similarity[i, j] >= threshold
+        ]
+
     # IDs PostgreSQL rangés dans l'index par build_index.py
     def reference_ids(self) -> list[int]:
         import faiss
 
         return faiss.vector_to_array(self._index.id_map).tolist()
 
-    # Vecteur enregistré dans l'index pour une référence (diagnostic)
+    # Vecteur enregistré dans l'index pour une référence
     def stored_vector(self, reference_id: int) -> np.ndarray:
         return self._index.reconstruct(int(reference_id))
 
@@ -56,15 +76,30 @@ def load_engine(index_path: Path) -> Engine:
         )
 
     # torch avant faiss, dans le même ordre que search_megaloc.py
-    from megaloc import DEVICE, generate_embedding  # noqa: I001
+    from megaloc import DEVICE, EMBEDDING_VERSION, generate_embedding, model_fingerprint  # noqa: I001
     import faiss
 
+    check_openmp()
     index = faiss.read_index(str(index_path))
     check_index(index, faiss.METRIC_INNER_PRODUCT)
 
-    engine = Engine(generate_embedding, index, DEVICE)
+    errors, warnings = compatibility(read_manifest(index_path), EMBEDDING_VERSION,
+                                     model_fingerprint())
+    if errors:
+        raise ValueError("Index incompatible avec le modèle chargé : " + " ; ".join(errors))
+
+    engine = Engine(generate_embedding, index, DEVICE, warnings)
     check_dimension(engine)
     return engine
+
+
+# Deux copies d'OpenMP (PyTorch + faiss pip sur macOS) : refus avant toute recherche
+def check_openmp() -> None:
+    conflict = openmp_conflict()
+    if conflict and tolerated_by_user():
+        logger.warning("KMP_DUPLICATE_LIB_OK=TRUE : %s Contournement non supporté.", conflict)
+    elif conflict:
+        raise RuntimeError(f"Conflit OpenMP : {conflict}")
 
 
 # L'index doit renvoyer des IDs PostgreSQL et des similarités cosinus (IndexIDMap2 + IndexFlatIP)
