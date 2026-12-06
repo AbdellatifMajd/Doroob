@@ -3,13 +3,27 @@
 Données © OpenStreetMap contributors, licence ODbL 1.0 : la source et la licence sont gardées
 avec chaque lieu, et l'app affiche la mention « © OpenStreetMap contributors ».
 """
-import os
 from dataclasses import dataclass, field
+import os
+import time
+
 
 import requests
 
 LICENSE = "ODbL-1.0"
-OVERPASS_URL = os.getenv("VPR_OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+OVERPASS_URL = os.getenv(
+    "VPR_OVERPASS_URL",
+    "https://overpass-api.de/api/interpreter",
+)
+
+OVERPASS_SERVERS = tuple(dict.fromkeys([
+    OVERPASS_URL,
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+]))
+
+MAX_RETRIES = 2
+RETRY_DELAY = 5
 USER_AGENT = "doroob-vpr-place-import/1.0 (import ponctuel, une requete par zone)"
 
 # Même zone que collect.py : (ouest, sud, est, nord)
@@ -73,15 +87,64 @@ out center tags;"""
 
 
 def fetch(bbox=MARRAKECH_BBOX, timeout_s: int = 240) -> dict:
-    response = requests.post(
-        OVERPASS_URL,
-        data={"data": overpass_query(bbox)},
-        headers={"User-Agent": USER_AGENT},
-        timeout=timeout_s,
-    )
-    response.raise_for_status()
-    return response.json()
+    query = overpass_query(bbox)
+    errors = []
 
+    for server in OVERPASS_SERVERS:
+        for attempt in range(1, MAX_RETRIES + 1):
+            print(
+                f"[Overpass] {server} "
+                f"| tentative {attempt}/{MAX_RETRIES}",
+                flush=True,
+            )
+
+            try:
+                response = requests.post(
+                    server,
+                    data={"data": query},
+                    headers={
+                        "User-Agent": USER_AGENT,
+                        "Accept": "application/json",
+                    },
+                    timeout=(15, timeout_s),
+                )
+
+                response.raise_for_status()
+
+                payload = response.json()
+
+                if not isinstance(payload, dict):
+                    raise ValueError("Réponse JSON invalide")
+
+                if payload.get("remark"):
+                    raise ValueError(payload["remark"])
+
+                if not isinstance(payload.get("elements"), list):
+                    raise ValueError("Champ elements absent ou invalide")
+
+                print(
+                    f"[OK] {len(payload['elements'])} éléments récupérés"
+                )
+
+                return payload
+
+            except (requests.RequestException, ValueError) as error:
+                message = f"{server}: {error}"
+                errors.append(message)
+
+                print(f"[ERREUR] {message}")
+
+                if attempt < MAX_RETRIES:
+                    delay = RETRY_DELAY * (2 ** (attempt - 1))
+                    print(f"Nouvelle tentative dans {delay}s...")
+                    time.sleep(delay)
+
+        time.sleep(RETRY_DELAY)
+
+    raise RuntimeError(
+        "Tous les serveurs Overpass ont échoué.\n"
+        + "\n".join(errors)
+    )
 
 def parse(payload: dict) -> list[Place]:
     places = (_place(element) for element in payload.get("elements", []))
