@@ -1,5 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { Photo } from "../types";
+import { exifLocation } from "./photoLocation";
 
 export type PhotoSourceKind = "camera" | "library";
 export type SourceNotice = "CAMERA_DENIED" | "PICK_FAILED";
@@ -15,7 +16,6 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   allowsEditing: false,
   allowsMultipleSelection: false,
   quality: 1,
-  exif: false,
 };
 
 export async function pickPhoto(source: PhotoSourceKind): Promise<PickOutcome> {
@@ -23,16 +23,17 @@ export async function pickPhoto(source: PhotoSourceKind): Promise<PickOutcome> {
     if (source === "camera" && !(await ensureCameraPermission())) {
       return { type: "blocked", notice: "CAMERA_DENIED" };
     }
-    return toOutcome(await launch(source));
+    return toOutcome(await launch(source), source);
   } catch {
     return { type: "blocked", notice: "PICK_FAILED" };
   }
 }
 
+/** EXIF only for gallery photos: its GPS tags say where the photo was taken. */
 function launch(source: PhotoSourceKind) {
   return source === "camera"
-    ? ImagePicker.launchCameraAsync(PICKER_OPTIONS)
-    : ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
+    ? ImagePicker.launchCameraAsync({ ...PICKER_OPTIONS, exif: false })
+    : ImagePicker.launchImageLibraryAsync({ ...PICKER_OPTIONS, exif: true });
 }
 
 async function ensureCameraPermission(): Promise<boolean> {
@@ -42,7 +43,7 @@ async function ensureCameraPermission(): Promise<boolean> {
   return (await ImagePicker.requestCameraPermissionsAsync()).granted;
 }
 
-function toOutcome(result: ImagePicker.ImagePickerResult): PickOutcome {
+function toOutcome(result: ImagePicker.ImagePickerResult, source: PhotoSourceKind): PickOutcome {
   const asset = result.canceled ? undefined : result.assets[0];
   if (!asset) return { type: "cancelled" };
 
@@ -54,6 +55,8 @@ function toOutcome(result: ImagePicker.ImagePickerResult): PickOutcome {
       height: asset.height,
       mimeType: asset.mimeType ?? undefined,
       file: asset.file,
+      takenAt: source === "camera" ? Date.now() : undefined,
+      location: source === "library" ? exifLocation(asset.exif) : undefined,
     },
   };
 }

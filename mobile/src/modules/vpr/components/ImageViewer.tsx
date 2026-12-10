@@ -1,9 +1,9 @@
 import { Image } from "expo-image";
 import { X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { Modal, StyleSheet, Text, View } from "react-native";
+import { Linking, Modal, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ImageCredit } from "./ImageCredit";
+import { ReferenceImage } from "../types";
 import type { ViewerImage } from "./PhotoComparison";
 import { IconButton } from "./ui/IconButton";
 
@@ -31,13 +31,28 @@ export function ImageViewer({ image, onClose }: Props) {
             accessibilityLabel={image.label}
           />
         ) : null}
-        {image?.reference ? (
-          <View className="mx-4 mb-2 rounded-xl bg-white/90 p-3">
-            <ImageCredit image={image.reference} />
-          </View>
-        ) : null}
+        {image?.credit ? <LicenceCredit image={image.credit} /> : null}
       </SafeAreaView>
     </Modal>
+  );
+}
+
+/** Credit required by the image licence: discreet, only in the enlarged view. */
+function LicenceCredit({ image }: { image: ReferenceImage }) {
+  const { t } = useTranslation("vpr");
+  const { license, pageUrl } = image;
+  if (!license && !pageUrl) return null;
+
+  return (
+    <Text className="mx-4 mb-3 text-xs leading-4 text-white/70">
+      {license ? t("credit.license", { license }) : null}
+      {license && pageUrl ? " · " : null}
+      {pageUrl ? (
+        <Text accessibilityRole="link" onPress={() => void Linking.openURL(pageUrl)} className="underline">
+          {t("credit.details")}
+        </Text>
+      ) : null}
+    </Text>
   );
 }
 

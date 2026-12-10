@@ -5,13 +5,13 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 import { devLog } from "../devLog";
 import { Photo, ReferenceImage } from "../types";
-import { ImageCredit } from "./ImageCredit";
 import { colors } from "./theme";
 
 export interface ViewerImage {
   uri: string;
   label: string;
-  reference?: ReferenceImage;
+  /** Reference image: its licence credits are shown discreetly in the enlarged view. */
+  credit?: ReferenceImage;
 }
 
 interface Props {
@@ -29,20 +29,17 @@ export function PhotoComparison({ photo, reference, onEnlarge }: Props) {
   const tileStyle = width < NARROW_SCREEN_MAX_WIDTH ? styles.squareTile : styles.tile;
   const yours: ViewerImage = { uri: photo.uri, label: t("match.yourPhoto") };
   const match: ViewerImage | null = reference
-    ? { uri: reference.url, label: t("match.reference"), reference }
+    ? { uri: reference.url, label: t("match.reference"), credit: reference }
     : null;
 
   return (
-    <View className="gap-2">
-      <View className="flex-row gap-3">
-        <Tile image={yours} style={tileStyle} onPress={() => onEnlarge(yours)} />
-        {match ? (
-          <Tile image={match} style={tileStyle} onPress={() => onEnlarge(match)} />
-        ) : (
-          <MissingReference label={t("match.reference")} style={tileStyle} />
-        )}
-      </View>
-      {reference ? <ImageCredit image={reference} /> : null}
+    <View className="flex-row gap-3">
+      <Tile image={yours} style={tileStyle} onPress={() => onEnlarge(yours)} />
+      {match ? (
+        <Tile image={match} style={tileStyle} onPress={() => onEnlarge(match)} />
+      ) : (
+        <MissingReference label={t("match.reference")} style={tileStyle} />
+      )}
     </View>
   );
 }
@@ -75,10 +72,10 @@ function Tile({ image, style, onPress }: TileProps) {
           contentFit="cover"
           transition={200}
           onLoad={() => {
-            if (image.reference) devLog("image de référence S3 affichée");
+            if (image.credit) devLog("image de référence S3 affichée");
           }}
           onError={(event) => {
-            if (image.reference) devLog(`image de référence S3 non chargée : ${event.error}`);
+            if (image.credit) devLog(`image de référence S3 non chargée : ${event.error}`);
             setFailed(true);
           }}
         />

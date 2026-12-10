@@ -52,6 +52,8 @@ function MapContent({ target, onClose }: { target: MapTarget; onClose: () => voi
   const isNative = Platform.OS !== "web";
   const showsUser = isNative && location.granted;
   const places = target.kind === "place" ? [{ id: "target", ...target.coordinates }] : [];
+  // Native maps only: the web map is a simple embed that can't draw circles
+  const area = target.kind === "zone" ? target.area : isNative ? target.cameraArea : undefined;
 
   const openDirections = async (destination: Coordinates) => {
     setDirectionsFailed(!(await openWalkingDirections(destination)));
@@ -74,12 +76,12 @@ function MapContent({ target, onClose }: { target: MapTarget; onClose: () => voi
           initialRegion={regionFor(target)}
           showsUserLocation={showsUser}
         >
-          {target.kind === "zone" ? <ZoneCircle area={target.area} /> : null}
+          {area ? <ZoneCircle area={area} /> : null}
         </PlaceMap>
       </View>
 
       <View className="gap-3 border-t border-orange-100 bg-white px-5 pb-4 pt-3">
-        <MapLegend kind={target.kind} showsUser={showsUser} />
+        <MapLegend kind={target.kind} showsCamera={Boolean(area)} showsUser={showsUser} />
 
         {target.kind === "zone" ? (
           <Text className="text-sm leading-5 text-muted">
@@ -108,6 +110,10 @@ function MapContent({ target, onClose }: { target: MapTarget; onClose: () => voi
               {directionsFailed ? t("map.directionsFailed") : t("map.directionsHint")}
             </Text>
           </View>
+        ) : null}
+
+        {target.kind === "place" && target.attribution ? (
+          <Text className="text-center text-[10px] text-muted">{target.attribution}</Text>
         ) : null}
       </View>
     </SafeAreaView>

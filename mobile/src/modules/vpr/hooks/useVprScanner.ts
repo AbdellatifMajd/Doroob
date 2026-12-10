@@ -15,6 +15,7 @@ import {
   ScannerState,
 } from "../model/scannerMachine";
 import { optimizePhoto, OptimizeLevel } from "../services/optimizePhoto";
+import { locationForUpload } from "../services/photoLocation";
 import { deleteTempFile } from "../services/tempFiles";
 import { MatchResult, Photo, RecognitionResult, toVprErrorCode } from "../types";
 
@@ -117,12 +118,15 @@ async function recognizeOptimized(
   request: Omit<RecognizeRequest, "photo">,
 ): Promise<RecognitionResult> {
   const startedAt = Date.now();
-  const optimized = await optimizePhoto(photo, level);
+  const [optimized, location] = await Promise.all([
+    optimizePhoto(photo, level),
+    locationForUpload(photo),
+  ]);
   devLog(
     `photo préparée : ${optimized.width} x ${optimized.height} px JPEG en ${Date.now() - startedAt} ms`,
   );
   try {
-    return await recognizePlace({ ...request, photo: optimized });
+    return await recognizePlace({ ...request, photo: optimized, location });
   } finally {
     if (optimized.uri !== photo.uri) deleteTempFile(optimized.uri);
   }

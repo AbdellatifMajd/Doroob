@@ -8,11 +8,13 @@ const USER_DOT = "#1A73E8";
 
 interface Props {
   kind: "place" | "zone";
+  /** A circle is drawn: the uncertain area (zone) or where the photo was taken (place). */
+  showsCamera: boolean;
   showsUser: boolean;
 }
 
-/** Tells apart the photographed place, the uncertain area and the tourist. */
-export function MapLegend({ kind, showsUser }: Props) {
+/** Tells apart the photographed place, where the photo was taken and the tourist. */
+export function MapLegend({ kind, showsCamera, showsUser }: Props) {
   const { t } = useTranslation("vpr");
 
   return (
@@ -23,14 +25,15 @@ export function MapLegend({ kind, showsUser }: Props) {
             <MapPin size={14} color={colors.surface} />
           </View>
         </LegendItem>
-      ) : (
-        <LegendItem label={t("map.legendZone")}>
+      ) : null}
+      {kind === "zone" || showsCamera ? (
+        <LegendItem label={kind === "zone" ? t("map.legendZone") : t("map.legendCamera")}>
           <View
             className="h-6 w-6 rounded-full"
             style={{ borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.zoneFill }}
           />
         </LegendItem>
-      )}
+      ) : null}
       {showsUser ? (
         <LegendItem label={t("map.legendYou")}>
           <View

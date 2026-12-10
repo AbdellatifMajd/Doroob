@@ -45,7 +45,7 @@ En mode développement uniquement (`devLog.ts`), le terminal de `npx expo start`
 
 ```
 [VPR] photo préparée : 1600 x 1200 px JPEG en 140 ms
-[VPR] POST http://192.168.1.23:8000/recognitions → HTTP 200 MATCH_FOUND en 1450 ms (envoi de la photo compris)
+[VPR] POST http://192.168.1.23:8000/recognitions → HTTP 200 MATCH_FOUND en 1450 ms (envoi de la photo compris) | position : exif, ±8 m | révision du service : 1a2b3c4
 [VPR] image de référence S3 affichée
 ```
 
@@ -62,7 +62,8 @@ Une ligne `[VPR] MOCK actif` signale que le service n'est pas appelé ; une lign
 | Champ / en-tête | Contenu |
 | --- | --- |
 | `image` | JPEG `photo.jpg`, côté le plus long ≤ 1600 px (≤ 1024 px après « Réduire et réessayer »), orientation EXIF appliquée. Natif : `File` d'expo-file-system envoyé par `expo/fetch` ; web : `Blob` du sélecteur |
-| `refinement_token` | Optionnel : deuxième photo après un `PARTIAL_MATCH` (pas encore géré par le service) |
+| `refinement_token` | Deuxième photo après un `PARTIAL_MATCH` : le jeton reçu avec ce résultat |
+| `latitude`, `longitude`, `location_accuracy_m`, `location_source` | Facultatifs (`services/photoLocation.ts`) : position enregistrée dans une photo de la galerie (`exif`), ou position du téléphone juste après une photo prise avec l'appareil (`device`), seulement si la localisation est déjà autorisée. Jamais la position actuelle pour une photo de la galerie ; jamais de demande d'autorisation pendant le scan |
 | `Accept-Language` | `en`, `fr`, `es` ou `it` : langue de `place.name` |
 | `Authorization` | `Bearer <token>` si l'utilisateur est connecté (voir dépendances) |
 
@@ -77,37 +78,38 @@ Lieu identifié : `location` est la position **vérifiée du lieu** (catalogue),
   "visualConfidence": "HIGH",
   "placeConfidence": "MEDIUM",
   "locationConfidence": "LOW",
-  "location": { "latitude": 31.62367, "longitude": -7.99372 },
+  "location": { "latitude": 31.6237, "longitude": -7.9934 },
   "place": {
     "id": "osm:way/42", "name": "Mosquée Koutoubia", "category": "mosque",
-    "location": { "latitude": 31.62367, "longitude": -7.99372 },
+    "location": { "latitude": 31.6237, "longitude": -7.9934 },
     "source": "openstreetmap", "attribution": "© OpenStreetMap contributors (ODbL)"
   },
   "referenceImage": { "url": "https://…", "source": "flickr", "license": "CC BY 2.0", "pageUrl": "https://…" }
 }
 ```
 
-Lieu non identifié mais position de prise de vue confirmée : la carte montre une **zone** (cercle), sans itinéraire.
+Lieu non identifié mais position de prise de vue confirmée (une ruelle, par exemple) : la carte montre une **zone** (cercle), sans itinéraire.
 
 ```json
 {
   "status": "MATCH_FOUND",
   "confidence": "HIGH",
-  "visualConfidence": "HIGH",
-  "locationConfidence": "HIGH",
   "location": { "latitude": 31.6238, "longitude": -7.9934 },
   "estimatedCameraLocation": { "center": { "latitude": 31.6238, "longitude": -7.9934 }, "radiusMeters": 100 },
   "referenceImage": { "url": "https://…", "source": "mapillary", "license": "CC BY-SA 4.0", "pageUrl": "https://…" }
 }
 ```
 
+Résultat incertain : l'app propose une deuxième photo, envoyée avec `refinement_token`.
+
 ```json
 {
   "status": "PARTIAL_MATCH",
   "visualConfidence": "HIGH",
   "locationConfidence": "LOW",
-  "probableArea": { "center": { "latitude": 31.62, "longitude": -7.98 }, "radiusMeters": 250 },
-  "area": { "center": { "latitude": 31.62, "longitude": -7.98 }, "radiusMeters": 250 }
+  "probableArea": { "center": { "latitude": 31.62, "longitude": -7.98 }, "radiusMeters": 270 },
+  "area": { "center": { "latitude": 31.62, "longitude": -7.98 }, "radiusMeters": 270 },
+  "refinementToken": "kvNiQ547zdUlx2U891KrcA"
 }
 ```
 
@@ -117,11 +119,12 @@ Lieu non identifié mais position de prise de vue confirmée : la carte montre u
 ```
 
 Règles appliquées côté app :
-- Toutes les confiances valent `HIGH`, `MEDIUM` ou `LOW` et sont **décidées par le backend** ; `confidence` n'est jamais plus haute que la plus faible des autres. Aucun score brut ni pourcentage n'est affiché.
-- « See on map » (`services/mapTarget.ts`) : lieu identifié → marqueur sur `place.location` et itinéraire à pied ; sinon `estimatedCameraLocation` → zone sans itinéraire ; sans l'un ni l'autre → pas de carte.
-- `place`, `referenceImage`, `estimatedCameraLocation` et `probableArea` sont facultatifs : sans eux, l'app n'invente rien.
-- `referenceImage` ne contient que des images **autorisées à l'affichage**, avec leurs crédits ; `place.attribution` est affichée sous le nom du lieu.
+- **Résultat minimal** : photo du touriste, image comparative, nom et catégorie du lieu s'il est identifié, **une seule** confiance (`confidence`, décidée par le backend), « Voir sur la carte », « Nouveau scan », et la deuxième photo après un `PARTIAL_MATCH`. Ni score, ni source, ni auteur, ni identifiant à l'écran ; `visualConfidence`, `placeConfidence` et `locationConfidence` servent au diagnostic et ne sont pas lues par l'app.
+- **Crédits obligatoires, en place discrète** : licence de l'image de référence et lien vers sa page d'origine dans la vue agrandie de l'image (`ImageViewer`) ; `place.attribution` (OpenStreetMap, ODbL) en bas de la carte.
+- « See on map » (`services/mapTarget.ts`) : lieu identifié → marqueur sur `place.location` et itinéraire à pied, plus, sur mobile, un cercle « prise de vue (estimation) » si `estimatedCameraLocation` existe ; sinon `estimatedCameraLocation` → zone sans itinéraire ; sans l'un ni l'autre → pas de carte. Le point bleu reste la position réelle du touriste.
+- `place`, `referenceImage`, `estimatedCameraLocation`, `probableArea` et `refinementToken` sont facultatifs : sans eux, l'app n'invente rien.
 - `area` est l'ancien nom de `probableArea`, encore envoyé pour les versions précédentes de l'app. Les alias snake_case sont acceptés.
+- En développement, chaque réponse affiche dans le terminal Expo la révision du service qui a répondu (en-tête `X-VPR-Revision`) : elle doit être celle de `GET /health` sur l'ordinateur.
 
 ### Erreurs
 
@@ -131,22 +134,21 @@ Règles appliquées côté app :
 | `429` sans ce code | « Trop de tentatives » + Réessayer |
 | `413` | « Photo trop lourde » + Réduire et réessayer / Changer |
 | `415`, `422` ou `{ "code": "INVALID_IMAGE" }` | « Photo non analysable » + Changer de photo |
-| `5xx` | « Service indisponible » + Réessayer |
+| `503` (`SERVICE_UNAVAILABLE` ou `SERVICE_BUSY`) et autres `5xx` | « Service indisponible » + Réessayer |
 | Réseau coupé / délai de 30 s dépassé | Messages dédiés + Réessayer |
 
 ## Dépendances backend non satisfaites
 
-1. **Endpoint VPR** : disponible en local dans `microservices/vpr-service` (`POST /recognitions`), qui fournit les confiances séparées, le lieu identifié (catalogue OpenStreetMap), la zone probable et les crédits d'image (points 4 et 6 ; règles encore à calibrer). En production, il faudra passer par Laravel (auth, quota), qui relaiera vers FastAPI.
+1. **Passage par Laravel** : en local, l'app appelle directement `microservices/vpr-service` (`python main.py`). En production, il faudra passer par Laravel (auth, quota, HTTPS), qui relaiera vers FastAPI.
 2. **Quota invité et rate limiting** côté backend, avec le code `GUEST_QUOTA_EXCEEDED`. L'app n'affiche aucun compteur et ne fixe aucune limite.
 3. **Vraie authentification** : `authSlice` ne stocke pas de token. Dès que `state.auth.token` existe, il est envoyé en `Bearer`.
-4. **Niveaux de confiance** `HIGH` / `MEDIUM` / `LOW` calculés côté backend (seuils propres au modèle).
-5. **Fusion de la deuxième photo** : renvoyer `refinementToken` dans `PARTIAL_MATCH` et l'accepter en `refinement_token`. Sans ce jeton, la deuxième photo est analysée seule, et l'app le dit au touriste.
-6. **Zone probable** (`area`) et **crédits d'image** fournis par le backend.
-7. **Module « découverte »** (fiche lieu) : à brancher dans `services/discovery.ts`. Le bouton « Découvrir ce lieu » reste masqué tant qu'il n'existe pas.
-8. **Itinéraire** : l'app ouvre l'application de cartes du téléphone (vrai calcul à pied). Pour afficher distance et durée dans Doroob, il faudra un service de routage (OSRM, Google Directions…).
+4. **Calibrage** : les niveaux `HIGH` / `MEDIUM` / `LOW` viennent de règles encore provisoires côté service (README du service, « Calibrage »).
+5. **Module « découverte »** (fiche lieu) : à brancher dans `services/discovery.ts`. Le bouton « Découvrir ce lieu » reste masqué tant qu'il n'existe pas.
+6. **Itinéraire** : l'app ouvre l'application de cartes du téléphone (vrai calcul à pied). Pour afficher distance et durée dans Doroob, il faudra un service de routage (OSRM, Google Directions…).
 
 ## Confidentialité
 
 - Les photos restent en mémoire et ne sont jamais stockées en Base64 ni dans Redux.
 - Les fichiers temporaires (photo choisie, version réduite) sont supprimés dès qu'ils ne sont plus affichés. Sur le web, ce sont des URL `blob:`, qui sont libérées.
 - L'historique (`AsyncStorage`) garde au plus 50 entrées : identifiant, nom, catégorie, coordonnées, niveau de confiance, date. Jamais de photo.
+- La position de prise de vue n'est envoyée qu'avec la photo, pour cette seule reconnaissance : elle n'est ni stockée par l'app, ni écrite dans les logs du service en production.

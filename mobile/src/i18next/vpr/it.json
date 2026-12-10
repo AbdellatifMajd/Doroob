@@ -53,30 +53,25 @@
     "seeOnMap": "Vedi sulla mappa",
     "newScan": "Nuova scansione",
     "discover": "Scopri questo luogo",
-    "disclaimer": "Risultato basato sulla somiglianza visiva. Controlla i dintorni sul posto.",
-    "announce": "Luogo identificato: {{name}}",
-    "placeVerified": "Posizione verificata del luogo",
-    "estimatedArea": "Nome sconosciuto: la foto è stata scattata in una zona di circa {{distance}}.",
-    "detailsTitle": "Dettaglio"
+    "announce": "Luogo identificato: {{name}}"
   },
   "confidence": {
     "HIGH": {
       "label": "Affidabilità alta",
-      "hint": "Forte somiglianza e posizione confermata da più fonti indipendenti."
+      "hint": "Luogo riconosciuto con grande certezza."
     },
     "MEDIUM": {
       "label": "Affidabilità media",
-      "hint": "Una parte del risultato è meno sicura: vedi il dettaglio qui sotto."
+      "hint": "Luogo probabile: verifica i dintorni sul posto."
     },
     "LOW": {
       "label": "Affidabilità bassa",
-      "hint": "La corrispondenza è incerta. Confronta attentamente le foto."
+      "hint": "Corrispondenza incerta: confronta attentamente le foto."
     }
   },
   "credit": {
-    "by": "© {{author}}",
-    "contributors": "© Contributori di {{source}}",
-    "viewSource": "Vedi la fonte"
+    "license": "Immagine con licenza {{license}}",
+    "details": "Crediti dell'immagine"
   },
   "partial": {
     "title": "Posizione incerta",
@@ -145,6 +140,7 @@
     "zoneTitle": "Zona probabile",
     "legendPlace": "Luogo fotografato",
     "legendZone": "Zona probabile",
+    "legendCamera": "Punto di scatto (stima)",
     "legendYou": "La tua posizione",
     "zoneHint": "Zona approssimativa di circa {{distance}}. Il punto esatto non è noto.",
     "showMyLocation": "Mostra la mia posizione",
@@ -169,16 +165,6 @@
   },
   "common": {
     "close": "Chiudi"
-  },
-  "aspects": {
-    "visual": "Somiglianza",
-    "place": "Luogo",
-    "location": "Posizione della foto"
-  },
-  "levels": {
-    "HIGH": "alta",
-    "MEDIUM": "media",
-    "LOW": "bassa"
   },
   "category": {
     "mosque": "Moschea",

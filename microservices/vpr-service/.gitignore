@@ -1,21 +1,13 @@
-.env
-# Données générées
-data/
-
-# Environnement Python
-.venv/
-__pycache__/
-*.pyc
-
-# Variables d'environnement
+# Secrets : copier .env.example en .env, jamais commité
 .env
 .env.*
 !.env.example
 
-# Fichiers temporaires
-.DS_Store
-requirements-backup.txt
-
+# Données générées : embeddings, index FAISS et manifestes, réponses OpenStreetMap, verrous
+data/
+*.npz
+*.index
+*.index.bak
 
 # Python
 .venv/
@@ -23,16 +15,5 @@ venv/
 __pycache__/
 *.pyc
 
-# Secrets
-.env
-.env.local
-.env.*.local
-
-# VPR generated data
-*.npz
-*.index
-*.index.bak
-
-# Node.js / Expo
-node_modules/
-.expo/
+# Système
+.DS_Store

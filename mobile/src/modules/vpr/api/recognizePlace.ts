@@ -5,13 +5,15 @@
 import { fetch } from "expo/fetch";
 import { isApiUrlAllowed, vprConfig } from "../config";
 import { devLog } from "../devLog";
-import { Photo, RecognitionResult, VprError } from "../types";
+import { Photo, PhotoLocation, RecognitionResult, VprError } from "../types";
 import { errorCodeFromResponse, parseRecognition } from "./contract";
 import { mockRecognizePlace } from "./mockRecognizePlace";
 import { appendPhoto } from "./uploadPart";
 
 export interface RecognizeRequest {
   photo: Photo;
+  /** Where the photo was taken, if known: helps the backend, never required. */
+  location?: PhotoLocation;
   refinementToken?: string;
   language: string;
   authToken?: string;
@@ -35,7 +37,9 @@ export async function recognizePlace(
   const body = await readJson(response);
   devLog(
     `POST ${vprConfig.apiUrl} → HTTP ${response.status} ${outcomeOf(body)}` +
-      ` en ${Date.now() - startedAt} ms (envoi de la photo compris)`,
+      ` en ${Date.now() - startedAt} ms (envoi de la photo compris)` +
+      ` | position : ${describeLocation(request.location)}` +
+      ` | révision du service : ${response.headers.get("x-vpr-revision") ?? "inconnue"}`,
   );
   if (!response.ok) {
     throw new VprError(errorCodeFromResponse(response.status, body));
@@ -71,7 +75,27 @@ async function buildForm(request: RecognizeRequest): Promise<FormData> {
   if (request.refinementToken) {
     form.append("refinement_token", request.refinementToken);
   }
+  appendLocation(form, request.location);
   return form;
+}
+
+function appendLocation(form: FormData, location?: PhotoLocation): void {
+  if (!location) return;
+  form.append("latitude", String(location.latitude));
+  form.append("longitude", String(location.longitude));
+  form.append("location_source", location.source);
+  if (location.accuracyMeters !== undefined) {
+    form.append("location_accuracy_m", String(Math.round(location.accuracyMeters)));
+  }
+}
+
+/** Never the coordinates themselves, even in development logs. */
+function describeLocation(location?: PhotoLocation): string {
+  if (!location) return "non envoyée";
+  const accuracy = location.accuracyMeters === undefined
+    ? "précision inconnue"
+    : `±${Math.round(location.accuracyMeters)} m`;
+  return `${location.source}, ${accuracy}`;
 }
 
 function buildHeaders({ language, authToken }: RecognizeRequest) {

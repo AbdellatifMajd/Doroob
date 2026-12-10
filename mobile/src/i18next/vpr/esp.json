@@ -53,30 +53,25 @@
     "seeOnMap": "Ver en el mapa",
     "newScan": "Nuevo escaneo",
     "discover": "Descubrir este lugar",
-    "disclaimer": "Resultado basado en el parecido visual. Comprueba el entorno cuando llegues.",
-    "announce": "Lugar identificado: {{name}}",
-    "placeVerified": "Ubicación verificada del lugar",
-    "estimatedArea": "Nombre desconocido: la foto se tomó en una zona de unos {{distance}}.",
-    "detailsTitle": "Detalle"
+    "announce": "Lugar identificado: {{name}}"
   },
   "confidence": {
     "HIGH": {
       "label": "Confianza alta",
-      "hint": "Gran parecido y ubicación confirmada por varias fuentes independientes."
+      "hint": "Lugar reconocido con gran certeza."
     },
     "MEDIUM": {
       "label": "Confianza media",
-      "hint": "Una parte del resultado es menos segura: mira el detalle abajo."
+      "hint": "Lugar probable: compruebe los alrededores en el sitio."
     },
     "LOW": {
       "label": "Confianza baja",
-      "hint": "La coincidencia es incierta. Compara las fotos con atención."
+      "hint": "Coincidencia incierta: compare las fotos con atención."
     }
   },
   "credit": {
-    "by": "© {{author}}",
-    "contributors": "© Colaboradores de {{source}}",
-    "viewSource": "Ver la fuente"
+    "license": "Imagen con licencia {{license}}",
+    "details": "Créditos de la imagen"
   },
   "partial": {
     "title": "Ubicación incierta",
@@ -145,6 +140,7 @@
     "zoneTitle": "Zona probable",
     "legendPlace": "Lugar fotografiado",
     "legendZone": "Zona probable",
+    "legendCamera": "Lugar de la foto (estimación)",
     "legendYou": "Tu posición",
     "zoneHint": "Zona aproximada de unos {{distance}}. No se conoce el lugar exacto.",
     "showMyLocation": "Mostrar mi ubicación",
@@ -169,16 +165,6 @@
   },
   "common": {
     "close": "Cerrar"
-  },
-  "aspects": {
-    "visual": "Parecido",
-    "place": "Lugar",
-    "location": "Posición de la foto"
-  },
-  "levels": {
-    "HIGH": "alta",
-    "MEDIUM": "media",
-    "LOW": "baja"
   },
   "category": {
     "mosque": "Mezquita",

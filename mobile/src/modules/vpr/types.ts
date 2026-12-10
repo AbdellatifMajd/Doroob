@@ -10,6 +10,13 @@ export interface Coordinates {
   longitude: number;
 }
 
+/** Where a photo was taken, sent as an optional hint. Never stored, never shown. */
+export interface PhotoLocation extends Coordinates {
+  accuracyMeters?: number;
+  /** device: phone position right after the shot; exif: position saved in the photo file. */
+  source: "device" | "exif";
+}
+
 /** A photo chosen by the tourist. Kept in memory only, never persisted. */
 export interface Photo {
   uri: string;
@@ -18,6 +25,10 @@ export interface Photo {
   mimeType?: string;
   /** Web only: the File given by the picker, used for the upload. */
   file?: Blob;
+  /** Camera photos: when the shot was taken (ms), to use the phone position only if recent. */
+  takenAt?: number;
+  /** Gallery photos: position read from the photo's EXIF, when the platform keeps it. */
+  location?: PhotoLocation;
 }
 
 /** Place from the backend catalogue. Its location is verified, unlike the photo's position. */
@@ -34,9 +45,8 @@ export interface PlaceInfo {
 /** Reference image returned by the backend, with the credits required by its licence. */
 export interface ReferenceImage {
   url: string;
-  source: string;
-  author?: string;
   license?: string;
+  /** Original page, which credits the author: linked discreetly from the enlarged image. */
   pageUrl?: string;
 }
 
@@ -51,12 +61,8 @@ export interface MatchResult {
   place?: PlaceInfo;
   /** Map destination: the place's verified location, otherwise the photo's estimated area. */
   location: Coordinates;
-  locationLabel?: string;
-  /** Overall confidence: never higher than the weakest of the aspects below. */
+  /** Single confidence shown to the tourist, decided by the backend from its separate checks. */
   confidence: Confidence;
-  visualConfidence?: Confidence;
-  locationConfidence?: Confidence;
-  placeConfidence?: Confidence;
   /** Where the photo was probably taken (not where the photographed place is). */
   estimatedCameraLocation?: ProbableArea;
   referenceImage?: ReferenceImage;
@@ -65,8 +71,7 @@ export interface MatchResult {
 export interface PartialResult {
   status: "PARTIAL_MATCH";
   area?: ProbableArea;
-  visualConfidence?: Confidence;
-  /** Present only when the backend can merge a second photo with this scan. */
+  /** Lets the backend combine a second photo with this scan (valid a few minutes). */
   refinementToken?: string;
 }
 
@@ -80,7 +85,15 @@ export interface InvalidImageResult {
 
 /** What the map shows: an identified place (with directions) or an uncertain area (without). */
 export type MapTarget =
-  | { kind: "place"; title: string; coordinates: Coordinates }
+  | {
+      kind: "place";
+      title: string;
+      coordinates: Coordinates;
+      /** Where the photo was probably taken, drawn apart from the destination. */
+      cameraArea?: ProbableArea;
+      /** Credit required by the place data's licence, shown discreetly on the map. */
+      attribution?: string;
+    }
   | { kind: "zone"; area: ProbableArea };
 
 export type RecognitionResult =

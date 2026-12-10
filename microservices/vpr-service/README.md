@@ -1,412 +1,550 @@
-# Doroob — service VPR (Visual Place Recognition)
+# Service VPR de Doroob
 
-Retrouve où une photo a été prise à Marrakech et, quand c'est possible, quel lieu elle montre, en la comparant à des images de référence (Mapillary, Flickr).
+Le touriste envoie une photo depuis Doroob Mobile ; le service dit **quel lieu** elle montre et,
+quand les preuves le permettent, **d'où** elle a été prise. MegaLoc décrit la photo, FAISS
+retrouve les photos de référence qui lui ressemblent (Mapillary, Flickr), PostgreSQL/PostGIS donne
+leur provenance et le catalogue des lieux (OpenStreetMap, avec leurs contours), S3 garde les
+images. Deux tables seulement : `reference_images` et `places`. Le lieu que montre une référence
+n'est jamais stocké : il se calcule à chaque reconnaissance.
 
-## Fonctionnement
+## Sommaire
 
-**Hors ligne** (scripts, dans l'ordre) :
+1. [Architecture](#1-architecture)
+2. [Installation](#2-installation)
+3. [Configuration et accès nécessaires](#3-configuration-et-accès-nécessaires)
+4. [Réutiliser les ressources existantes](#4-réutiliser-les-ressources-existantes)
+5. [Reconstruction complète](#5-reconstruction-complète)
+6. [Commandes du pipeline](#6-commandes-du-pipeline)
+7. [Démarrer le service](#7-démarrer-le-service)
+8. [Contrat de l'API](#8-contrat-de-lapi)
+9. [Moteur de reconnaissance](#9-moteur-de-reconnaissance)
+10. [Index FAISS : flat16, flat ou IVF-PQ](#10-index-faiss--flat16-flat-ou-ivf-pq)
+11. [Mémoire et ressources (Mac 8 Go)](#11-mémoire-et-ressources-mac-8-go)
+12. [Logs](#12-logs)
+13. [Validation depuis Doroob Mobile](#13-validation-depuis-doroob-mobile)
+14. [Calibrage](#14-calibrage)
+15. [Production](#15-production)
+16. [Données, licences et Git](#16-données-licences-et-git)
+17. [Dépannage](#17-dépannage)
+18. [Limites connues](#18-limites-connues)
 
-| Étape | Script | Résultat |
+## 1. Architecture
+
+Cinq fichiers Python, rien d'autre :
+
+| Fichier | Rôle | Dépend de |
 | --- | --- | --- |
-| Collecte | `collect.py` | lignes `reference_images` (position, source, métadonnées) |
-| Images | `upload_images.py` | images JPEG dans S3 (`reference-images/{id}.jpg`) |
-| Embeddings | `generate_embeddings.py` | vecteurs MegaLoc dans `data/embeddings/*.npz` |
-| Index | `build_index.py` | `data/megaloc.index` + manifeste `megaloc.index.json` |
-| Lieux | `import_places.py`, `link_places.py` | tables `places` et `reference_place_links` |
-| Contrôles | `audit_references.py`, `check_pipeline.py` | rapports, sans aucune écriture |
+| `config.py` | Variables d'environnement, chemins, format des embeddings, paramètres du modèle et de FAISS, règles de décision, limites ; validation complète au chargement | — |
+| `repository.py` | PostgreSQL/PostGIS (références, recherche locale, catalogue des lieux et contours, lieux proches de chaque référence), S3 (images, URLs signées), verrous de fichiers | `config` |
+| `engine.py` | MegaLoc, prétraitement, FAISS (recherche globale et locale), recadrages, décision multicritère, affinement par une deuxième photo, explications pour les logs | `config`, `repository` |
+| `main.py` | FastAPI : démarrage contrôlé, `POST /recognitions`, `GET /health`, validation des requêtes, réponses JSON, concurrence bornée, logs HTTP | `config`, `repository`, `engine` |
+| `pipeline.py` | Collecte, S3, enrichissement, lieux, embeddings, index, contrôles, `setup` (sous-commandes) | `config`, `repository`, `engine` (seulement `embed`, `check`) |
 
-**En ligne** : `POST /recognitions`
-1. la photo est lue en mémoire, orientée (EXIF) et réduite ;
-2. MegaLoc calcule son descripteur, FAISS retrouve les références les plus ressemblantes ;
-3. PostgreSQL donne leur position, leur provenance et les lieux auxquels elles sont associées ;
-4. le moteur de décision (`decision.py`) répond séparément à trois questions : ressemblance, position de la prise de vue, lieu photographié ;
-5. la réponse donne le lieu et ses coordonnées vérifiées quand il est identifié, sinon une zone, avec l'image de référence (URL S3 temporaire) et ses crédits.
+Aucun module ne dépend de `pipeline.py`, et aucune API externe (Mapillary, Flickr, Overpass)
+n'intervient pendant une reconnaissance. Les autres fichiers : `requirements*.txt`,
+`environment-macos.yml`, `.env.example`, ce README. Les données générées vivent dans `data/`
+(ignoré par Git).
 
-La photo du touriste n'existe que le temps de la requête : elle n'est ni conservée ni journalisée. Le service ne recalcule aucun embedding et ne reconstruit jamais l'index.
+Chemin d'une photo :
 
-## Prérequis
+```
+photo ─► MegaLoc (embedding) ─► FAISS : recherche globale
+                                 └─ + recherche locale si position exploitable (PostGIS → sélecteur FAISS)
+        ─► références (PostgreSQL : provenance, géotag, cap, lieux repères et contours à portée)
+        ─► lieu montré par chaque référence (titre, dans le site, face à, sur la place, au pied de)
+        ─► décision : ressemblance / position de prise de vue / lieu
+        ─► incertaine ? 18 recadrages déterministes, mêmes recherches, décision finale
+        ─► JSON : MATCH_FOUND, PARTIAL_MATCH (+ jeton pour une 2e photo) ou NO_MATCH
+```
 
-- **Python 3.12**.
-- **macOS 14 ou plus sur puce Apple** (calcul sur MPS), ou **Linux** (CUDA, ou CPU à choisir explicitement).
-- **PostgreSQL avec PostGIS 3**, schéma créé par les migrations Laravel de `backend/` (PHP 8.1+, Composer).
-- **Accès au bucket S3** des images de référence : lecture pour le service, écriture pour `upload_images.py`.
-- **Les données** (base, images, embeddings, index) : voir « Données nécessaires ».
-- **Internet au premier lancement** : `torch.hub` télécharge le code de MegaLoc et ses poids (mis en cache dans `~/.cache/torch` et `~/.cache/huggingface`).
+## 2. Installation
 
-## Installation
+### macOS Apple Silicon (MPS) : Miniforge / Conda
 
-### macOS Apple Silicon (recommandé)
+Les wheels pip de PyTorch et de faiss-cpu embarquent chacune leur `libomp` : chargées ensemble, deux
+OpenMP coexistent et le processus peut planter. Les paquets conda-forge partagent une seule
+`libomp` ; le service vérifie au démarrage qu'une seule est chargée.
 
 ```bash
+# Miniforge : https://conda-forge.org/download
 cd microservices/vpr-service
-conda env create -f environment-macos.yml     # Miniforge : https://conda-forge.org/download
+conda env create -f environment-macos.yml        # PyTorch + torchvision + FAISS + NumPy (conda-forge)
 conda activate doroob-vpr
-pip install -r requirements-dev.txt          # tests
 python -c "import torch; print(torch.backends.mps.is_available())"   # True attendu
 ```
 
-Pourquoi conda-forge : les wheels pip de PyTorch et de `faiss-cpu` embarquent chacune leur propre `libomp`. Dans le service, qui charge les deux, deux copies d'OpenMP s'initialisent (« OMP: Error #15 » ou plantage). Dans `environment-macos.yml`, PyTorch et FAISS dépendent du même paquet `llvm-openmp`. C'est vérifié dans les paquets osx-arm64 : `libtorch` 2.14.1 et `libfaiss` 1.14.3 chargent tous deux `@rpath/libomp.dylib`, et `libtorch` est lié à Metal et MPS. Ni lien symbolique ni `KMP_DUPLICATE_LIB_OK` ne sont nécessaires.
+Ne pas installer `torch`, `torchvision` ou `faiss-cpu` avec pip dans cet environnement (pas de
+`pip install -r requirements-ml.txt` sur Mac) : c'est ce mélange qui réintroduit le conflit.
+`KMP_DUPLICATE_LIB_OK=TRUE` n'est jamais nécessaire.
 
-Le service vérifie au démarrage qu'une seule bibliothèque OpenMP est chargée. Sinon, il refuse de démarrer avec la marche à suivre, au lieu de planter plus tard.
-
-### Linux
+### Linux (CUDA ou CPU)
 
 ```bash
 cd microservices/vpr-service
 python3.12 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt -r requirements-ml.txt -r requirements-dev.txt
+pip install -r requirements-ml.txt -r requirements.txt
+# Sans GPU : PyTorch CPU (voir l'en-tête de requirements-ml.txt), puis VPR_DEVICE=cpu dans .env
 ```
 
-Sans GPU NVIDIA, installer PyTorch en version CPU (voir l'en-tête de `requirements-ml.txt`) et mettre `VPR_DEVICE=cpu` dans `.env`.
-
-### Versions
-
-| Paquet | pip (Linux) | conda-forge (macOS) |
+| Composant | macOS (conda-forge) | Linux (pip) |
 | --- | --- | --- |
-| torch / pytorch | 2.14.0 | 2.14.1 |
-| torchvision | 0.29.0 | 0.29.2 |
-| faiss-cpu | 1.15.1 | 1.14.3 |
-| numpy | 2.5.5 (Python ≥ 3.12) | 2.x |
+| Python | 3.12 | 3.12 |
+| PyTorch / torchvision | 2.14.1 / 0.29.2 | 2.14.0 / 0.29.0 |
+| FAISS (CPU) | 1.14.3 | 1.15.1 |
+| NumPy | 2.x | 2.5.5 |
 
-Les wheels pip de torch 2.14 n'existent sur Mac que pour puce Apple et macOS ≥ 14. Sous Linux x86_64, la version PyPI tire les bibliothèques CUDA 13 (plusieurs Go). Après tout changement de PyTorch, `check_pipeline.py` vérifie que les embeddings existants restent compatibles.
+FAISS calcule sur le CPU ; MegaLoc, lui, reste sur le GPU (MPS ou CUDA). Il n'y a aucun repli
+silencieux sur le CPU : sans GPU, le service refuse de démarrer tant que `VPR_DEVICE=cpu` n'est
+pas écrit explicitement.
 
-## Configuration
+## 3. Configuration et accès nécessaires
 
 ```bash
-cp -n .env.example .env      # sans écraser un .env existant
+cp -n .env.example .env     # puis remplir ; .env n'est jamais commité
 ```
 
-Chaque variable est documentée dans `.env.example`. Au démarrage, toutes les variables `VPR_*` sont validées ; une seule erreur liste toutes les valeurs fautives. Aucun chemin, aucune adresse IP, aucun identifiant ni aucune région n'est écrit dans le code.
+Toutes les variables sont décrites dans `.env.example`. Au chargement, une seule erreur liste
+toutes les valeurs invalides (`python main.py` et `python pipeline.py` s'arrêtent avant de charger
+quoi que ce soit). Aucun chemin, IP, identifiant ou nom de bucket n'est écrit dans le code.
 
-| Variable | Rôle |
+Accès dont un nouveau développeur a réellement besoin :
+
+| Ressource | Pour quoi | Obligatoire |
+| --- | --- | --- |
+| PostgreSQL + PostGIS (`DB_*`) | références, catalogue, recherche locale | oui |
+| Bucket S3 privé (`AWS_*`, lecture ; écriture pour `upload`) | images de référence, image comparative, embeddings | oui pour `embed` ; facultatif pour le service |
+| GitHub + Hugging Face (une fois) | télécharger MegaLoc figé (`VPR_MEGALOC_REPO`) et ses poids | au premier lancement |
+| Jeton Mapillary (`MAPILLARY_TOKEN`) | `collect`, `enrich` | seulement pour la collecte |
+| Fichiers `data/` (embeddings, index, manifeste) | éviter de tout recalculer | recommandé |
+
+## 4. Réutiliser les ressources existantes
+
+C'est le cas normal : base, images, embeddings et index existent déjà. Rien n'est supprimé ni
+recalculé sans raison.
+
+1. **Base** : la même base PostgreSQL (ou une copie : `pg_dump -Fc` puis `pg_restore` sur une
+   base où PostGIS est installé). Les migrations Laravel restent la source du schéma :
+   `cd backend && php artisan migrate` ne fait qu'ajouter ce qui manque.
+2. **Images** : le bucket S3 existant (`AWS_S3_BUCKET`, `AWS_DEFAULT_REGION`).
+3. **Embeddings et index** : copier `data/embeddings/*.npz`, `data/megaloc.index` et
+   `data/megaloc.index.json` (ou pointer `VPR_DATA_DIR`, `VPR_INDEX_PATH`,
+   `VPR_EMBEDDINGS_DIR` vers eux). Pour partager entre machines, un préfixe privé du bucket
+   convient : `aws s3 sync data/ s3://<bucket>/vpr-artifacts/data/ --exclude "*.lock"`.
+4. **Modèle** : `VPR_MEGALOC_REPO` fige MegaLoc sur la révision `5fe0dd6` (tag v1.1), celle des
+   embeddings existants. Au premier lancement, torch.hub télécharge cette révision une fois.
+   L'empreinte des poids chargés est comparée à celle du manifeste : un autre modèle est refusé.
+5. **Contrôle** : `python pipeline.py check` (le service arrêté : il charge lui aussi le modèle).
+
+### Migration du catalogue (2026-12-08)
+
+Deux migrations Laravel : `2026_12_08_100000` ajoute la colonne `places.area` (contour, ajout
+seul : aucune ligne modifiée) ; `2026_12_08_100100` supprime `reference_place_links`. Rien
+d'autre n'est touché : ni `reference_images` (géotags compris), ni les lignes de `places`, ni S3,
+ni les embeddings, ni l'index.
+
+```bash
+# 1. Sauvegarde de la table supprimée (mot de passe demandé, rien d'écrit en clair)
+pg_dump -h <hôte> -p <port> -U <utilisateur> -d doroob_db -t reference_place_links -Fc \
+        -f reference_place_links.dump
+# 2. Migrations
+cd backend && php artisan migrate
+# 3. Contours : la réponse OSM gardée date d'avant les contours, places la redemande seule
+cd ../microservices/vpr-service && python pipeline.py places
+```
+
+Récupération : `php artisan migrate:rollback --step=1` recrée `reference_place_links` vide (même
+structure), puis
+`pg_restore -h <hôte> -p <port> -U <utilisateur> -d doroob_db --data-only -t reference_place_links reference_place_links.dump`
+recharge ses lignes. Le code de cette version ne lit plus cette table.
+
+Entre `migrate` et `places`, seuls les nœuds OSM peuvent être nommés (les chemins et relations
+attendent leur contour) : `/health` l'indique.
+
+### Anciens embeddings et index
+
+```bash
+python pipeline.py check --verify-legacy --samples 0 --retrieval 0   # un vecteur par ancien fichier
+python pipeline.py index                                             # VPR_INDEX_TYPE (flat16)
+```
+
+Pourquoi `--verify-legacy` : les fichiers d'embeddings écrits avant le suivi des versions n'ont
+pas d'empreinte de modèle. Ils ne sont pas déclarés compatibles parce qu'ils ont la bonne
+dimension : un vecteur par fichier est recalculé avec le modèle chargé (≈ 1 téléchargement S3 et
+1 passage MegaLoc par fichier, soit ~1 300 pour ~20 000 anciens embeddings). Similarité ≥ 0,99 :
+le fichier est conforme et noté dans `data/embeddings/legacy-verification.json`. Un fichier
+différent est signalé : le supprimer, puis `python pipeline.py embed` le recalcule. Sans
+vérification, `index` refuse ces fichiers (ou les accepte sciemment avec
+`--allow-unverified-legacy`) ; l'index actuel reste utilisable en attendant, avec un
+avertissement dans `/health`.
+
+## 5. Reconstruction complète
+
+Sur une base vide (schéma créé par les migrations Laravel, PostGIS requis) :
+
+```bash
+python pipeline.py setup          # état des lieux, puis chaque étape manquante, dans l'ordre
+```
+
+`setup` enchaîne `collect` (si aucune référence), `upload`, `enrich`, `places` (si le catalogue
+est vide ou importé sans contours), `embed` (qui actualise l'index). Chaque étape coûteuse
+annonce son ampleur et demande confirmation ; sans terminal interactif, rien de coûteux ne
+démarre sans `--yes`. Interrompu, il reprend là où il s'est arrêté.
+
+## 6. Commandes du pipeline
+
+| Commande | Fait | Reprise / idempotence | Coût |
+| --- | --- | --- | --- |
+| `collect [--source mapillary\|flickr\|all] [--grid 10] [--max-files N] [--refresh]` | Références Mapillary (zones découpées quand une réponse est pleine) et Flickr-Geo (licences CC BY, BY-SA, CC0) | Zones et fichiers terminés notés dans `data/pipeline-state.json`, jamais repassés sauf `--refresh` ; une zone en échec ou encore saturée reste à refaire ; doublons ignorés par `(source, external_id)` | API, quotas |
+| `upload` | Images manquantes vers S3 (`reference-images/<id>.jpg`, JPEG) | Le bucket est listé d'abord : une image déjà présente n'est jamais retéléchargée ; 404/410 → `unavailable` | réseau, S3 |
+| `enrich [--grid 10]` | Séquence, auteur et cap recalculé (`computed_compass_angle`) des références Mapillary, dans `source_metadata` ; géotags jamais modifiés | Seules les références d'une version d'enrichissement antérieure (`enrich_v`) sont redemandées ; une zone à jour n'est pas interrogée | API |
+| `places [--refresh] [--from-file F] [--dry-run]` | Lieux OpenStreetMap avec leur contour (une requête Overpass, `out geom`) ; aucune association stockée | Réponse gardée dans `data/places/` et réutilisée (redemandée si elle date d'avant les contours) ; mise à jour par `(source, external_id)` : identifiants internes conservés, aucune ligne supprimée | 1 requête |
+| `embed [--batch-size] [--workers] [--limit] [--include-unavailable] [--no-index] [--force]` | Embeddings manquants, puis index actualisé si les fichiers ont changé | Fichiers `.npz` atomiques, statuts `pending → processing → completed / failed / unavailable`, reprise après interruption, un seul lancement à la fois ; disque et mémoire vérifiés avant | S3, GPU |
+| `index [--type flat16\|flat\|ivfpq] [--evaluate N] [--allow-unverified-legacy] [--force]` | Reconstruit l'index depuis les fichiers d'embeddings (aucun recalcul MegaLoc) | Validation complète avant écriture ; index et manifeste précédents gardés en `.bak` | CPU, mémoire |
+| `check [--samples 3] [--retrieval 100] [--place NOM] [--verify-legacy] [--force]` | Contrôle des ressources, couverture de chaque lieu repère, pertinence de FAISS et de la décision (voir §13) | Lecture seule (sauf le fichier de vérification) | MegaLoc, N recherches |
+| `setup [--yes]` | Étapes manquantes, dans l'ordre | voir §5 | selon les étapes |
+
+Les appels aux API externes reprennent sur 429, 500, 502, 503, 504, délai dépassé, JSON invalide
+ou incomplet (Overpass `remark`), en respectant `Retry-After`, avec une attente croissante et un
+nombre de tentatives borné. `embed`, `index` et `check` refusent de tourner pendant que le service
+tient MegaLoc et l'index en mémoire (`--force` pour passer outre).
+
+## 7. Démarrer le service
+
+```bash
+conda activate doroob-vpr
+cd microservices/vpr-service && python main.py   # ou python <chemin>/main.py depuis ailleurs
+```
+
+Ordre au démarrage : configuration → verrou (un seul service par dossier de données) → OpenMP →
+PostgreSQL et PostGIS → MegaLoc (une fois, device affiché) → index FAISS (manifeste, empreinte,
+dimension, premier calcul à vide) → IDs de l'index présents dans `reference_images` → S3 → FastAPI
+sur `VPR_HOST:VPR_PORT` (défaut `0.0.0.0:8000`, joignable depuis le téléphone).
+
+Composants indispensables : MegaLoc, FAISS, PostgreSQL. S'il en manque un, le service démarre
+quand même pour l'expliquer : `/health` répond `"ready": false` avec la raison, et
+`/recognitions` répond 503. S3 et le catalogue sont facultatifs : sans eux, pas d'image
+comparative ou pas de nom de lieu, mais la reconnaissance fonctionne.
+
+`GET /health` : `ready`, `reason`, `revision` (commit Git du code chargé), `device`,
+`indexedReferences`, `checks` (megaloc, faiss, consistency, database, catalog, s3), `warnings`,
+`load` (calculs en cours, en attente, capacité, jetons d'affinement). Chaque réponse porte aussi
+l'en-tête `X-VPR-Revision` : c'est la preuve que le téléphone parle au bon processus.
+
+## 8. Contrat de l'API
+
+### `POST /recognitions` (multipart/form-data, synchrone)
+
+| Champ | Obligatoire | Contenu |
+| --- | --- | --- |
+| `image` | oui | Photo (JPEG, PNG…), 10 Mo au plus (`VPR_MAX_UPLOAD_MB`) |
+| `refinement_token` | non | Jeton reçu avec un `PARTIAL_MATCH` : la photo est combinée à la précédente |
+| `latitude`, `longitude` | non | Position de prise de vue (les deux, ou aucune) |
+| `location_accuracy_m` | non | Précision en mètres ; au-delà de `VPR_GPS_MAX_ACCURACY_M`, la position est ignorée |
+| `location_source` | non | `device` (téléphone juste après la photo) ou `exif` (position enregistrée dans la photo) |
+| en-tête `Accept-Language` | non | Langue du nom du lieu (puis anglais, français, nom principal) |
+
+Une position invalide est ignorée (avertissement dans les logs), jamais bloquante.
+
+### Réponses 200
+
+```json
+{
+  "status": "MATCH_FOUND",
+  "confidence": "MEDIUM",
+  "visualConfidence": "HIGH",
+  "locationConfidence": "LOW",
+  "placeConfidence": "MEDIUM",
+  "location": { "latitude": 31.6237, "longitude": -7.9934 },
+  "place": {
+    "id": "osm:way/1", "name": "Mosquée Koutoubia", "category": "mosque",
+    "location": { "latitude": 31.6237, "longitude": -7.9934 },
+    "source": "openstreetmap", "attribution": "© OpenStreetMap contributors (ODbL)"
+  },
+  "estimatedCameraLocation": { "center": { "latitude": 31.6236, "longitude": -7.9952 }, "radiusMeters": 100 },
+  "referenceImage": { "url": "https://…signée…", "source": "flickr", "license": "CC BY 2.0",
+                      "pageUrl": "https://www.flickr.com/photos/…" }
+}
+```
+
+| Champ | Signification |
 | --- | --- |
-| `DB_*` | PostgreSQL (`DB_NAME` et `DB_USER` obligatoires) |
-| `AWS_*` | S3 ; `AWS_DEFAULT_REGION` = région du bucket (indispensable aux URLs signées) |
-| `VPR_DEVICE` | `auto` (CUDA, sinon MPS, sinon erreur), `mps`, `cuda`, `cpu` ; jamais de repli silencieux sur le CPU |
-| `VPR_MEGALOC_REPO` | dépôt torch.hub ; `gmberton/MegaLoc:<commit>` le fige |
-| `VPR_DATA_DIR`, `VPR_INDEX_PATH`, `VPR_EMBEDDINGS_DIR` | chemins des données (relatifs au dossier du service) |
-| `VPR_ENV` | `development` (logs détaillés) ou `production` |
-| `VPR_*_SCORE`, `VPR_*_M`... | règles de décision, voir « Calibrer les règles » |
+| `confidence` | La seule confiance montrée au touriste : jamais plus haute que la plus faible des confiances dont le résultat dépend (ressemblance et lieu, ou ressemblance et position) |
+| `visualConfidence` | Ressemblance de la meilleure référence (similarité cosinus classée par seuils, jamais un pourcentage) |
+| `locationConfidence` | Fiabilité de la position de **prise de vue** |
+| `placeConfidence`, `place` | Présents seulement si un lieu du catalogue est identifié sans ambiguïté ; `place.location` = coordonnées vérifiées du lieu |
+| `location` | Destination de la carte : coordonnées du lieu identifié, sinon centre de la zone de prise de vue |
+| `estimatedCameraLocation` | Zone où la photo a probablement été prise (absente si la position est incertaine) |
+| `referenceImage` | Image de référence la plus représentative, URL S3 signée temporaire, licence et page d'origine (crédits) |
 
-## Base de données (PostgreSQL + PostGIS)
-
-Le schéma est géré par les migrations Laravel du backend (`backend/.env` avec `DB_CONNECTION=pgsql`) :
-
-```bash
-cd backend && composer install && php artisan migrate
+```json
+{ "status": "PARTIAL_MATCH", "visualConfidence": "HIGH", "locationConfidence": "LOW",
+  "probableArea": { "center": { "latitude": 31.62, "longitude": -7.98 }, "radiusMeters": 270 },
+  "area": { "center": { "latitude": 31.62, "longitude": -7.98 }, "radiusMeters": 270 },
+  "refinementToken": "kvNiQ547zdUlx2U891KrcA" }
+{ "status": "NO_MATCH" }
+{ "status": "INVALID_IMAGE" }
 ```
 
-| Table | Contenu |
+`probableArea` n'est envoyée que si elle aide (rayon ≤ `VPR_MAX_AREA_RADIUS_M`) ; `area` est
+l'ancien nom, gardé pour les versions précédentes de l'app. Une information inconnue est absente,
+jamais inventée. La position du téléphone n'est jamais renvoyée.
+
+### Erreurs
+
+| HTTP | `code` | Cas |
+| --- | --- | --- |
+| 413 | `IMAGE_TOO_LARGE` | Photo au-delà de la limite |
+| 422 | `INVALID_REQUEST` | Champ `image` absent |
+| 503 | `SERVICE_UNAVAILABLE` | Composant indispensable absent (`detail` dit lequel), PostgreSQL injoignable |
+| 503 | `SERVICE_BUSY` | Calcul et file d'attente pleins (`Retry-After: 5`) |
+| 500 | `INTERNAL_ERROR` | Erreur inattendue (détail dans les logs, jamais dans la réponse) |
+
+Une indisponibilité n'est jamais présentée comme `NO_MATCH`.
+
+## 9. Moteur de reconnaissance
+
+Trois questions, jamais confondues : **ressemblance** (la photo ressemble-t-elle à une
+référence ?), **position de prise de vue** (où était l'appareil ?), **lieu** (quel lieu est
+photographié ?). Le géotag d'une référence est la position de *son* appareil, pas celle du
+monument ; le GPS du téléphone n'est que la position du touriste.
+
+**Preuves indépendantes.** Les références d'un même auteur Flickr, d'un même auteur Mapillary (même
+sur plusieurs séquences) ou d'une même séquence forment une seule source ; deux quasi-doublons
+(similarité ≥ `VPR_DUPLICATE_SIMILARITY`) aussi. Toutes les références sans provenance connue
+comptent ensemble pour une seule confirmation.
+
+**Géotags douteux.** Coordonnées arrondies (moins de `VPR_MIN_COORDINATE_DECIMALS` décimales),
+précision Flickr plus vague que la rue (`accuracy` < 16), même point posé sur plusieurs photos
+d'un même auteur, ou même image publiée avec des géotags éloignés : la source compte pour la
+ressemblance, jamais pour la position ; elle ne nomme un lieu que par son titre.
+
+**Position de prise de vue.** Sources crédibles = score à moins de `VPR_SCORE_MARGIN` du meilleur.
+Deux sources crédibles fiables à plus de `VPR_PLACE_RADIUS_M` l'une de l'autre : position
+contestée (`LOW`, zone probable si elle reste utile). Sinon les confirmations indépendantes à
+moins de `VPR_PLACE_RADIUS_M` font `HIGH` (≥ `VPR_MIN_SUPPORT_HIGH`) ou `MEDIUM`.
+
+**Lieu montré par une référence.** Calculé à chaque recherche pour les références retrouvées,
+à partir de `reference_images` (titre, géotag, cap) et de `places` (noms, contour) ; rien n'est
+stocké. Les noms des lieux sont gardés en mémoire et relus dès que `places` change ; les contours
+sont lus pour chaque recherche, à portée de caméra (`VPR_FACING_MAX_M`). Seuls les lieux repères comptent (mosquée, porte, palais, musée, tombeau, jardin, parc,
+place, souk, fontaine, monument, point de vue, attraction) : ni restaurant, ni café, ni hôtel. Un
+contour de plus de 1,5 km² (médina, palmeraie…) ne nomme rien ; un chemin ou une relation sans
+contour (rempart, ligne ouverte) non plus. Dans l'ordre :
+
+| Indice | Condition | Force |
+| --- | --- | --- |
+| titre | tous les mots distinctifs d'un nom du lieu dans le titre Flickr (fautes tolérées), lieu à moins de `VPR_TITLE_MAX_M` du géotag, un seul lieu possible (un mot comme « gardens » ou « mosquée » départage deux lieux de même nom) | 2 |
+| dans le site | géotag dans le contour d'un site fermé : palais, mosquée, musée, tombeau, porte… (le plus petit si plusieurs s'emboîtent) | 3 |
+| face à | cap de la caméra (Mapillary, recalculé si possible) vers le lieu, dans un champ de `VPR_CAMERA_FOV_DEG`, à moins de `VPR_FACING_MAX_M` ; le plus proche l'emporte | 2 |
+| sur la place, dans le jardin | géotag dans un espace ouvert (place, jardin, parc), caméra tournée vers aucun autre lieu : on y voit souvent autre chose (le minaret depuis le jardin) | 1 |
+| au pied de | sans cap (Flickr, panorama), à moins de `VPR_NEAR_MAX_M` du lieu | 1 |
+
+**Lieu de la photo.** Votent les sources dont une référence ressemble au moins moyennement
+(`VPR_MEDIUM_SCORE`) et montre un lieu ; les objets OpenStreetMap d'un même lieu (même nom
+distinctif, à moins de `VPR_PLACE_RADIUS_M`) sont réunis. Parmi les références presque aussi
+ressemblantes que la meilleure (marge `VPR_SCORE_MARGIN`), chaque source indépendante pèse la
+force de son indice (dans le site 3, titre ou face à 2, sinon 1) ; le lieu retenu est celui qui
+pèse le plus. Aucun lieu n'est nommé si la meilleure correspondance ne montre aucun lieu, si deux
+lieux sont à égalité, si une source fiable aussi ressemblante a été prise à plus de
+`VPR_MAX_PLACE_DISTANCE_M`, ou si le GPS en est trop loin. `HIGH` exige une ressemblance élevée,
+`VPR_MIN_SUPPORT_HIGH` sources indépendantes et un indice de force 2 au moins ; sinon `MEDIUM`. Le
+lieu le plus proche du touriste n'est jamais choisi par défaut.
+
+**Position facultative (recherche hybride).** Avec une position assez précise, PostGIS sélectionne
+les références prises à moins de `VPR_GPS_RADIUS_M` (+ précision) et FAISS ne compare la photo
+qu'à elles (sélecteur d'IDs dans FAISS, pas un filtrage après coup), en plus de la recherche
+globale habituelle. Le GPS départage deux scènes semblables situées ailleurs et compte pour une
+confirmation s'il est proche de la prise de vue estimée ; s'il contredit les meilleures
+références, le résultat reste incertain. Sans position, tout fonctionne en recherche globale.
+
+**Recadrages (monument lointain, petit dans la photo).** Seulement si la photo entière donne
+`PARTIAL_MATCH` ou `NO_MATCH` : 3 × 3 positions par échelle de `VPR_CROP_SCALES` (défaut 0,6 et
+0,4 : 18 régions, un seul passage MegaLoc par lots). Un recadrage ne compte que s'il atteint
+`VPR_MEDIUM_SCORE` (plus de recherches = plus de hasards favorables) ; son score ne remplace jamais
+celui de la photo entière ; une preuve issue seulement de recadrages n'atteint jamais `HIGH` et
+doit être confirmée par une seconde source pour nommer un lieu ou estimer une position.
+
+**Deuxième photo.** Un `PARTIAL_MATCH` renvoie un jeton opaque (128 bits, usage unique,
+`VPR_REFINEMENT_TTL_S`, au plus `VPR_REFINEMENT_MAX` en mémoire, perdu au redémarrage : la photo
+est alors analysée seule). Avec ce jeton, seules restent les correspondances qu'aucune photo ne
+contredit (même lieu du catalogue, ou prises à moins de deux rayons d'endroit) : la confiance
+monte si les photos concordent, l'incertitude demeure si elles se contredisent. Seuls des
+identifiants et des scores sont gardés, jamais la photo.
+
+## 10. Index FAISS : flat16, flat ou IVF-PQ
+
+| | `flat16` (défaut) | `flat` | `ivfpq` |
+| --- | --- | --- | --- |
+| Structure | `IndexIDMap2(IndexScalarQuantizer fp16)` | `IndexIDMap2(IndexFlatIP)` | `IndexIVFPQ`, produit scalaire, IDs PostgreSQL |
+| Recherche | exacte sur des vecteurs en float16 (écart de score de l'ordre de 10⁻⁴) | exacte | approchée (`VPR_IVF_NPROBE` listes sur `VPR_IVF_NLIST`) |
+| Mémoire par référence | 16,9 Ko | 33,8 Ko | ≈ 0,6 Ko (`VPR_PQ_M` = 528 octets de code) |
+| 47 641 références | 0,8 Go | 1,6 Go | ≈ 70 Mo |
+| 151 293 références | 2,6 Go | 5,1 Go | ≈ 130 Mo |
+
+Les seuils de décision supposent des similarités cosinus exactes : `flat16` les garde, `ivfpq`
+les approche.
+
+Les embeddings ne changent pas avec le type d'index, et l'app non plus. Paramètres IVF-PQ :
+`VPR_IVF_NLIST=1024` (≈ 4 √N listes, ramené à N/39 sur un petit jeu) ; `VPR_PQ_M=528`
+sous-vecteurs de 16 dimensions (doit diviser 8448 ; 264 = plus petit et moins précis, 1056 =
+l'inverse) ; `VPR_PQ_NBITS=8` (256 centroïdes, au moins 9 984 vecteurs pour l'entraînement) ;
+`VPR_IVF_NPROBE=32`. La recherche locale ouvre toutes les listes mais ne compare que les IDs
+sélectionnés.
+
+Avant de basculer, mesurer sur tes données :
+
+```bash
+python pipeline.py index --type ivfpq --evaluate 500   # rappel@10 face à la recherche exacte
+# satisfaisant : VPR_INDEX_TYPE=ivfpq dans .env ; sinon : python pipeline.py index (retour au type de .env)
+```
+
+L'évaluation compare, sur 500 vecteurs de la base, les 10 premiers résultats IVF-PQ à la recherche
+exacte calculée en flux, sans charger un second gros index. L'index précédent reste en `.bak`.
+
+## 11. Mémoire et ressources (Mac 8 Go)
+
+- Un seul processus, un seul MegaLoc, un seul index ; un verrou empêche un second service sur le
+  même dossier de données. `VPR_MAX_CONCURRENT=1` : une inférence à la fois, `VPR_MAX_WAITING`
+  requêtes en attente au plus, `VPR_QUEUE_TIMEOUT_S` d'attente, puis 503 `SERVICE_BUSY`. Le calcul
+  tourne hors de la boucle d'événements de FastAPI.
+- MegaLoc + PyTorch ≈ 1,5 Go. Au démarrage, le service prévient si index + modèle dépassent 70 %
+  de la mémoire de la machine. Sur 8 Go : `flat16` (≈ 2,6 Go pour 151 000 références) ; `ivfpq`
+  seulement si la mémoire manque encore, après l'avoir évalué (§10).
+- `embed`, `index` et `check` ne tournent pas en même temps que le service (verrou), et `embed`
+  libère MegaLoc avant de construire l'index. `embed` vérifie avant de commencer l'espace disque
+  (≈ 34 Ko par embedding) et la mémoire disponible (2 Go minimum), et annonce le volume S3.
+- Les recadrages coûtent un passage MegaLoc sur 18 images, seulement pour les photos
+  incertaines : 7,5 s mesurées sur un CPU à 2 cœurs, nettement moins attendu sur MPS (à lire dans
+  les logs, ligne « temps »). `VPR_CROP_SCALES=0.5` (9 régions) les allège, une valeur vide les
+  désactive.
+
+## 12. Logs
+
+Module `logging` uniquement. Chaque reconnaissance a un identifiant court (`[3fa1c2]`).
+
+- `VPR_ENV=development` : taille et dimensions de la photo, device, position fournie ou non (source
+  et précision, jamais les coordonnées), recherche locale ou globale, 5 meilleurs candidats (score,
+  photo entière ou recadrage, géotag de la référence, provenance, distance au premier, cap, lieu
+  montré et indice),
+  sources indépendantes, raisons de la décision (ressemblance, lieu, position), image de
+  référence (clé S3, jamais l'URL signée), temps par étape et total.
+- `VPR_ENV=production` : identifiant, statut, durée, avertissements et erreurs ; le détail passe au
+  niveau DEBUG. Ni photo, ni secret, ni URL signée, ni coordonnées du touriste.
+
+Exemple de décision en développement :
+
+```
+[bc6fef] 1. réf 96 | 0.9070 | photo entière | 31.618590, -7.986011 | flickr:owner:A1 | 0 m du 1er
+  | montre Palais El Badi (dans le site)
+[bc6fef] décision : MATCH_FOUND | ressemblance HIGH (0.9070) | lieu HIGH : Palais El Badi (dans le
+  site), 2 source(s) indépendante(s) | position HIGH : 2 confirmation(s) indépendante(s) à moins de
+  100 m, zone de 100 m autour de … | confiance HIGH | carte : lieu vérifié 31.618500, -7.985800
+```
+
+## 13. Validation depuis Doroob Mobile
+
+1. Service arrêté : `python pipeline.py check` — base, catalogue, embeddings, manifeste, MegaLoc,
+   index, IDs, URL S3 signée, 3 références passées dans la vraie chaîne (similarité ≥ 0,95 avec
+   leur vecteur), adresse à mettre dans l'app. Puis :
+   - **couverture** de chaque lieu repère : références prises dans son contour ou à
+     `VPR_PLACE_RADIUS_M`, avec image S3, avec embedding, réellement dans l'index (les 10 moins
+     couverts ; `--place "badi"` pour un lieu précis). Un lieu sans référence indexée ne peut pas
+     être reconnu, quelles que soient les règles ;
+   - **pertinence** : N références (`--retrieval`, 100 par défaut) servent de photos de test, sans
+     elles-mêmes, leur auteur, leur séquence ni leurs quasi-doublons : part des premières voisines
+     prises au même endroit, scores, décisions, et lieu juste / autre lieu / aucun lieu pour celles
+     qui montrent un lieu, avec les lieux les plus souvent manqués. C'est un test optimiste (une
+     référence n'est pas une photo de touriste) : il montre où chercher, il ne calibre rien.
+2. `python main.py`, puis sur le téléphone (même Wi-Fi) : `http://<IP du Mac>:8000/health` →
+   `"ready": true` et la `revision` attendue (`ipconfig getifaddr en0` donne l'IP Wi-Fi du Mac).
+3. `mobile/.env.local` : `EXPO_PUBLIC_VPR_API_URL=http://<IP>:8000/recognitions`,
+   `EXPO_PUBLIC_VPR_MOCK=false`, puis `npx expo start --clear`. Chaque scan affiche dans le terminal
+   Expo la révision du service qui a répondu : elle doit être celle de `/health`.
+4. Pour chaque scénario, noter l'identifiant de la ligne de log et vérifier **séparément** :
+
+| Scénario | Identité du lieu | Destination « See on map » | Position estimée | Confiance cohérente | Latence (log « en … ms ») |
+| --- | --- | --- | --- | --- | --- |
+| Monument de près | nom attendu | coordonnées du lieu | cercle proche de toi | HIGH ou MEDIUM | |
+| Même monument à distance | idem (recadrages dans le log) | lieu, pas ta position | absente ou large | MEDIUM au plus si recadrages | |
+| Autre angle, nuit | idem ou incertain | — | — | baisse plutôt que se tromper | |
+| Dans un site (palais, jardin, musée) | nom du site | lieu | cercle dans le site | HIGH si plusieurs auteurs | |
+| Hôtel, riad, restaurant | jamais nommés (pas des repères) | zone | zone | | |
+| Ruelle sans nom | « Lieu reconnu » | zone sans itinéraire | zone | | |
+| Lieu inconnu, hors zone | « Lieu non reconnu » | aucune | — | — | |
+| GPS autorisé / refusé | identiques ou mieux avec GPS | — | — | log : « locale (n références) » ou « globale » | |
+| Deuxième photo après PARTIAL | log : « combinée avec la photo précédente » | — | — | monte seulement si concordance | |
+
+   Mémoire : moniteur d'activité (processus `python`) avant et pendant les scans. Erreurs : couper
+   PostgreSQL → 503 et « Service indisponible » dans l'app, jamais « Lieu non reconnu ».
+5. Une reconnaissance n'est pas « réussie » parce que HTTP 200 : seul compte un lieu juste, à la
+   bonne destination, avec une confiance qui ne surestime pas.
+
+## 14. Calibrage
+
+Les seuils de `.env` sont provisoires et ne doivent pas être baissés pour « faire passer » des
+photos. Méthode :
+
+1. Constituer un jeu de vraies photos de touristes, jamais utilisées comme références : plusieurs
+   centaines, monuments, ruelles, jardins, de jour et de nuit, de près et de loin, plus des photos
+   hors de Marrakech ; noter pour chacune le lieu réel et la position de prise de vue.
+2. Les envoyer au service avec `VPR_DEBUG=true` (candidats et scores dans la réponse) et
+   l'identifiant de log.
+3. Mesurer séparément : taux de `MATCH_FOUND` justes et faux, lieux justes, erreur de position
+   (médiane, 90e centile), faux positifs hors zone, et la justesse de chaque niveau de confiance.
+4. N'accepter `HIGH` que si sa justesse atteint un objectif fixé à l'avance (par exemple 95 %) ;
+   sinon relever `VPR_HIGH_SCORE` ou `VPR_MIN_SUPPORT_HIGH`, pas l'inverse.
+5. Mesurer à part l'apport des recadrages et de la position (comparer avec `VPR_CROP_SCALES=`
+   vide, et sans position).
+
+## 15. Production
+
+- Un seul processus (`python main.py`), derrière une passerelle HTTPS (Laravel ou reverse proxy) qui
+  gère l'authentification, les quotas et la taille maximale des requêtes ; `VPR_HOST=127.0.0.1`,
+  `VPR_ENV=production`, `VPR_CORS_ORIGINS` restreint, `VPR_DEBUG=false`.
+- Modèle figé : garder `VPR_MEGALOC_REPO` sur une révision, et `HF_HUB_OFFLINE=1` une fois les
+  poids en cache (pas de mise à jour silencieuse des poids).
+- Données versionnées dans un stockage privé : base (`pg_dump`), embeddings, index et manifeste.
+
+## 16. Données, licences et Git
+
+- Ne jamais commiter : `.env`, environnements (`.venv`, conda), `data/` (embeddings, index,
+  manifestes, réponses OSM, verrous), poids, images de référence. `.gitignore` les exclut.
+- Images : Mapillary (CC BY-SA 4.0) et Flickr (CC BY 2.0/4.0, CC BY-SA 2.0/4.0, CC0), dans un bucket
+  privé, montrées par URL signée temporaire. L'app affiche discrètement la licence et un lien vers
+  la page d'origine (qui crédite l'auteur) dans la vue agrandie de l'image. Lieux : © OpenStreetMap
+  contributors (ODbL), mention en bas de la carte.
+- Les photos des touristes ne sont jamais écrites : décodées en mémoire, oubliées après la
+  réponse ; le fichier temporaire du formulaire est supprimé par le serveur à la fin de la requête.
+- Les géotags d'origine ne sont jamais modifiés ; `enrich` n'ajoute que des métadonnées. Aucune
+  association photo → lieu n'est stockée : corriger un lieu, c'est corriger `places` (nom,
+  contour) ou OpenStreetMap, puis relancer `places`.
+
+## 17. Dépannage
+
+| Symptôme | Cause et remède |
 | --- | --- |
-| `reference_images` | photos de référence : coordonnées d'origine (jamais modifiées), source, `source_metadata`, `storage_key`, `embedding_status` |
-| `places` | catalogue des lieux : noms (par langue), catégorie, coordonnées vérifiées, source, licence, tags d'origine |
-| `reference_place_links` | association photo ↔ lieu (plusieurs à plusieurs) : méthode, confiance, score, preuves, statut `auto` / `validated` / `rejected` |
-
-Les informations d'un lieu ne sont stockées qu'une fois, dans `places`. Une photo y est seulement reliée.
-
-## Données nécessaires
-
-Le code seul ne suffit pas pour une reconnaissance réelle. Aucune de ces données n'est dans Git (`data/` est ignoré).
-
-| Ressource | Obtenir | Volume indicatif |
-| --- | --- | --- |
-| Lignes `reference_images` | `collect.py` (jeton Mapillary, Flickr-Geo via DuckDB) | ~150 000 lignes |
-| Images de référence | `upload_images.py` vers un bucket S3 privé | ~150 000 JPEG |
-| Embeddings | `generate_embeddings.py` | 33,8 Ko par image (≈ 5,1 Go pour 151 202) |
-| Index FAISS | `build_index.py` | même taille que les embeddings, chargée en RAM |
-| Catalogue des lieux | `import_places.py` puis `link_places.py` | quelques milliers de lieux |
-| Poids MegaLoc | automatique au premier lancement | ~1 Go en cache |
-
-Pour éviter de tout recalculer, un développeur peut récupérer un instantané privé de l'équipe :
-
-```bash
-# Export (un membre de l'équipe)
-pg_dump -Fc -t reference_images -t places -t reference_place_links "$DATABASE_URL" > vpr.dump
-aws s3 sync data/ s3://<bucket-privé>/vpr-artifacts/<date>/ --exclude "*.lock" --exclude "*.bak"
-
-# Import (nouveau développeur, après les migrations)
-pg_restore --data-only -d "$DATABASE_URL" vpr.dump
-aws s3 sync s3://<bucket-privé>/vpr-artifacts/<date>/ data/
-python check_pipeline.py      # modèle, index et base compatibles ?
-```
-
-Ne jamais publier ces fichiers ni les images. Licences à respecter :
-- Mapillary : CC BY-SA 4.0 ;
-- Flickr : licence propre à chaque photo, gardée dans `source_metadata` ;
-- OpenStreetMap : ODbL, avec la mention « © OpenStreetMap contributors » affichée dans l'app.
-
-## Embeddings
-
-```bash
-python generate_embeddings.py                   # tout ce qui manque
-python generate_embeddings.py --limit 200       # essai court
-python generate_embeddings.py --batch-size 8 --workers 4
-```
-
-- **Reprise** : une référence déjà présente dans un `.npz` n'est jamais recalculée. Le script ne régénère rien de lui-même ; seules les images manquantes sont traitées.
-- **Statuts** :
-  - `pending`, puis `processing` pendant le calcul ;
-  - `completed` : enregistrée dans un `.npz` ;
-  - `failed` : erreur passagère, réessayée au lancement suivant ;
-  - `unavailable` : image absente de S3, ignorée sauf avec `--include-unavailable`.
-
-  Après une interruption, les lignes restées en `processing` repassent en `pending`.
-- **Sûreté** : un seul lancement à la fois (verrou), écriture atomique de chaque lot, validation (dimension, valeurs finies, normalisation L2) avant écriture.
-- **Versions** : chaque fichier porte la version du prétraitement (`embedding_format.py`) et l'empreinte des poids du modèle. Les fichiers plus anciens, sans version, sont acceptés et signalés ; leur compatibilité se vérifie par échantillon avec `check_pipeline.py`.
-
-### Plantage « segmentation fault »
-
-Un plantage natif ne se corrige pas en changeant des paramètres au hasard. La cause se lit dans la pile d'appels :
-
-1. Relance le script. `faulthandler` est actif : au plantage, il affiche la pile Python de chaque thread. La dernière ligne `lot X..Y : ...` indique l'étape (« téléchargement » ou « MegaLoc ») et les références en cours.
-2. Sur macOS, le rapport complet est dans Console.app, Rapports de plantage (`~/Library/Logs/DiagnosticReports/python*.ips`). La section « Crashed Thread » nomme la bibliothèque fautive : `libomp`, `libtorch_cpu`, `MPS`/`Metal`, `_imaging` (Pillow)…
-3. Envoie ces deux sorties avec `pip list` (ou `conda list`). Pistes à confirmer par cette pile :
-   - deux OpenMP (installation pip) ;
-   - mémoire unifiée saturée : certaines images Flickr stockées en très grand format sont converties en tenseurs pleine résolution avant la réduction à 322 px ;
-   - bug MPS propre à la version de macOS ou de PyTorch.
-
-   `--batch-size` et `--workers` réduisent la mémoire utilisée sans désactiver MPS.
-
-## Index FAISS
-
-```bash
-python build_index.py            # construit, valide, écrit le manifeste ; l'ancien index devient .bak
-python build_index.py --test     # une référence au hasard doit retrouver son propre vecteur
-```
-
-Ce script ne charge pas PyTorch (sauf `--test`). Il refuse les dimensions inattendues, les valeurs non finies, les vecteurs non normalisés, les IDs en double et le mélange d'embeddings de modèles ou de prétraitements différents. Au démarrage, le service compare le manifeste au modèle chargé et refuse un index incompatible.
-
-## Catalogue des lieux
-
-1. **Auditer d'abord ce qui existe**, sans appel réseau :
-
-   ```bash
-   python audit_references.py
-   ```
-
-   Le rapport montre :
-   - la couverture des métadonnées (auteur, séquence, titre…) ;
-   - les géotags partagés ou arrondis ;
-   - les mots de lieux les plus fréquents dans les titres ;
-   - une fois les lieux associés, l'écart réel entre le géotag d'une photo et le lieu qu'elle montre.
-2. **Importer les lieux OpenStreetMap**, en une seule requête Overpass pour toute la zone. La réponse brute est gardée dans `data/places/` :
-
-   ```bash
-   python import_places.py --dry-run
-   python import_places.py
-   python import_places.py --from-file data/places/osm-AAAAMMJJ-HHMMSS.json   # réimport hors ligne
-   ```
-
-3. **Associer les photos aux lieux** par leur titre :
-
-   ```bash
-   python link_places.py --dry-run
-   python link_places.py
-   ```
-
-   - Un titre qui nomme un seul lieu plausible donne un lien `MEDIUM`. Les mots distinctifs sont comparés en plusieurs langues : « Mezquita Koutubia » ↔ « Koutoubia ».
-   - Plusieurs lieux possibles donnent un lien `LOW` pour chacun. Ces liens sont à valider et ne servent jamais à nommer un lieu.
-   - Jamais de lien automatique `HIGH`, et jamais « le lieu le plus proche » : le titre doit nommer le lieu.
-   - Les liens validés ou rejetés à la main ne sont jamais réécrits.
-
-   Validation humaine :
-
-   ```sql
-   UPDATE reference_place_links SET status = 'validated', updated_at = NOW() WHERE id = 123;
-   UPDATE reference_place_links SET status = 'rejected',  updated_at = NOW() WHERE id = 456;
-   ```
-
-4. **Compléter Mapillary** avec la séquence et l'auteur de chaque image. Sans eux, les images Mapillary ne comptent ensemble que pour une confirmation :
-
-   ```bash
-   python backfill_mapillary.py      # mêmes zones que collect.py, une requête par zone
-   ```
-
-Les titres et descriptions Flickr ne sont pas collectés aujourd'hui (seulement `title`). Les tags ne peuvent donc pas servir. Wikidata et Overture Maps sont de bonnes sources complémentaires : leur import n'est pas encore écrit.
-
-## Vérifier, puis démarrer
-
-```bash
-python check_pipeline.py            # lecture seule ; à lancer avant le service, pas en même temps
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-`check_pipeline.py` vérifie, dans l'ordre :
-1. la configuration ;
-2. PostgreSQL, PostGIS et le catalogue ;
-3. MegaLoc et l'index (device, OpenMP, version et empreinte du modèle, dimension) ;
-4. la présence des IDs de l'index dans la base ;
-5. la cohérence entre fichiers d'embeddings et index ;
-6. plusieurs images de référence lues par URL S3 signée, comme dans l'app ;
-7. le retour de ces images dans la chaîne : chacune doit retrouver son propre vecteur.
-
-`GET /health` renvoie `ready` (moteur chargé et base joignable), puis le détail dans `checks` :
-- `engine` : device et avertissements ;
-- `database` : vérifiée à chaque appel ;
-- `places` ;
-- `index` : IDs retrouvés en base ;
-- `s3` : une vraie image lue par URL signée au démarrage.
-
-## Test réel depuis l'application
-
-Ordinateur et téléphone sur le même Wi-Fi, service démarré avec `--host 0.0.0.0`.
-
-1. Sur le téléphone, ouvre `http://<IP de l'ordinateur>:8000/health` dans le navigateur : `"ready": true` attendu.
-2. Dans `mobile/.env.local` :
-
-   ```
-   EXPO_PUBLIC_VPR_API_URL=http://<IP de l'ordinateur>:8000/recognitions
-   EXPO_PUBLIC_VPR_MOCK=false
-   ```
-
-   Pour le Web, utilise `http://localhost:8000/recognitions`.
-3. `cd mobile && npx expo start --clear` : Android ou iOS par le QR code (mode LAN, pas `--tunnel`), Web avec la touche `w`.
-4. Prends une vraie photo ou choisis-en une dans la galerie, valide, puis ouvre « See on map ».
-   - Lieu identifié : marqueur sur ses coordonnées vérifiées et itinéraire à pied.
-   - Sinon : une zone, sans itinéraire.
-
-   La position actuelle du téléphone, si elle est autorisée, est affichée à part.
-5. Suis le terminal du service (ci-dessous) et celui d'Expo (lignes `[VPR]`).
-
-## Moteur de décision
-
-Trois questions sont distinctes, avec une confiance chacune (`HIGH`, `MEDIUM`, `LOW`) :
-
-| Question | Fondée sur | Ce que ce n'est pas |
-| --- | --- | --- |
-| Ressemblance (`visualConfidence`) | score cosinus de la meilleure référence | une probabilité |
-| Position de la prise de vue (`locationConfidence`) | géotags de sources indépendantes et fiables | la position du lieu photographié |
-| Lieu (`placeConfidence`) | liens vers le catalogue, coordonnées vérifiées | le point le plus proche |
-
-- **Une source = une seule confirmation** : même photographe Flickr, même séquence Mapillary ou même image (quasi-doublons, similarité ≥ `VPR_DUPLICATE_SIMILARITY`). Toutes les références sans provenance connue ne comptent ensemble que pour une.
-- **Les géotags douteux ne situent rien** :
-  - coordonnées arrondies (moins de `VPR_MIN_COORDINATE_DECIMALS` décimales) ;
-  - géotag identique sur plusieurs photos du même auteur (point posé à la main).
-- **Position** :
-  - `HIGH` : au moins `VPR_MIN_SUPPORT_HIGH` sources indépendantes et fiables à moins de `VPR_PLACE_RADIUS_M` ;
-  - `MEDIUM` : une seule source ;
-  - `LOW` : sources aussi ressemblantes ailleurs, ou géotags douteux.
-- **Lieu** : nommé seulement si le meilleur lien utilisable a une ressemblance ≥ `VPR_MEDIUM_SCORE`, sans lieu concurrent presque aussi ressemblant et sans source fiable aussi ressemblante prise à plus de `VPR_MAX_PLACE_DISTANCE_M`.
-  - `HIGH` exige une ressemblance élevée et plusieurs sources indépendantes, ou un lien validé à la main.
-- **Statut** :
-  - `MATCH_FOUND` si la ressemblance est au moins `MEDIUM` et que le lieu est identifié, ou que la position est au moins `MEDIUM` ;
-  - sinon `PARTIAL_MATCH`, avec une zone quand elle reste sous `VPR_MAX_AREA_RADIUS_M` ;
-  - `NO_MATCH` sous `VPR_NO_MATCH_SCORE`.
-- `confidence` (globale) n'est jamais plus haute que l'élément le plus faible sur lequel le résultat repose.
-
-Cas réel corrigé : trois photos Flickr d'un même auteur (« Mezquita Koutubia »), au même géotag posé à environ 640 m du monument, donnaient `MATCH_FOUND HIGH` à cette mauvaise position. Désormais, elles ne comptent que pour une source et leur géotag est jugé douteux. Le lieu nommé dans le titre (Koutoubia, catalogue OSM) donne une destination vérifiée avec une confiance `MEDIUM`. Sans catalogue, le résultat devient `PARTIAL_MATCH` sans zone. Ce cas est couvert par les tests (`tests/test_decision.py`).
-
-## Contrat de l'API
-
-`POST /recognitions` en `multipart/form-data`, champ `image`. L'en-tête `Accept-Language` (`en`, `fr`, `es`, `it`) choisit la langue de `place.name`.
-
-| Cas | HTTP | Corps |
-| --- | --- | --- |
-| Lieu identifié | 200 | `MATCH_FOUND` + `place` (`id`, `name`, `category`, `location`, `source`, `attribution`) ; `location` = coordonnées du lieu |
-| Position confirmée, lieu non identifié | 200 | `MATCH_FOUND` + `estimatedCameraLocation` (`center`, `radiusMeters`) ; `location` = centre de la zone |
-| Lieu ou position incertains | 200 | `PARTIAL_MATCH` + `probableArea` si elle reste assez petite (`area` : ancien nom, conservé) |
-| Aucune correspondance | 200 | `{"status": "NO_MATCH"}` |
-| Photo illisible | 200 | `{"status": "INVALID_IMAGE"}` |
-| Photo trop lourde | 413 | `{"code": "IMAGE_TOO_LARGE"}` |
-| Moteur, base indisponible, ou index et base désynchronisés | 503 | `{"code": "SERVICE_UNAVAILABLE", "detail": "..."}` |
-
-`MATCH_FOUND` contient toujours `confidence`, `visualConfidence` et `locationConfidence`. `placeConfidence` est présent avec `place`, et `referenceImage` (URL S3 temporaire et crédits) quand l'image est disponible. Les champs historiques (`status`, `location`, `confidence`, `referenceImage`, `area`) sont conservés. Avec `VPR_DEBUG=true`, la réponse liste aussi les candidats (calibrage uniquement).
-
-## Logs
-
-Au démarrage, le service affiche :
-- les règles appliquées, marquées provisoires ;
-- l'index (taille, références, device, temps de chargement) ;
-- les avertissements du manifeste ;
-- la concordance des IDs entre index et base ;
-- le catalogue ;
-- l'accès S3 vérifié.
-
-Pour chaque photo, des lignes marquées du même identifiant (valeurs d'exemple) :
-
-```
-[3584eb] photo reçue de 192.168.1.42
-[3584eb] photo de 412 Ko, 1024 x 768 px envoyés à MegaLoc
-[3584eb] 5 meilleurs résultats FAISS :
-[3584eb]   1. réf 31878 | score 0.6374 | 31.621465, -7.999988 | flickr:owner:22662305@N04 | 0 m du 1er | géotag partagé x3 | lieux : Koutoubia (title_match, MEDIUM, auto)
-[3584eb] sources : 3 source(s), 2 de provenance connue : flickr:owner:22662305@N04 x3 (0.6374) [géotag identique sur 3 photos du même auteur] ; ...
-[3584eb] décision : MATCH_FOUND, confiance MEDIUM | ressemblance HIGH (0.6374) | lieu MEDIUM : Koutoubia (title_match), 1 source(s) indépendante(s) | position LOW : position inconnue : géotag identique sur 3 photos du même auteur | carte : lieu vérifié 31.623670, -7.993720
-[3584eb] image de référence : reference-images/31878.jpg (URL S3 signée, 3600 s)
-[3584eb] temps : prétraitement 14 ms | MegaLoc 180 ms | FAISS 95 ms | PostgreSQL 6 ms | total 310 ms
-```
-
-Jamais de photo, d'URL signée ni de secret dans les logs. Avec `VPR_ENV=production`, le détail des candidats et des sources passe au niveau DEBUG ; la décision et les temps restent visibles.
-
-## Calibrer les règles
-
-Les valeurs de `.env.example` sont **provisoires**. Elles ne doivent pas être baissées pour obtenir plus de résultats positifs. On les ajuste sur des mesures :
-
-1. **Jeu de test externe**, jamais dans le dépôt. Il comprend des photos réelles de lieux variés de Marrakech, sous plusieurs angles et lumières, et des photos hors de Marrakech :
-
-   ```bash
-   python benchmark_megaloc.py --dataset ~/doroob-evaluation --csv resultats.csv
-   ```
-
-   Le format de `ground_truth.csv` est décrit en tête du script. Le script mesure séparément :
-   - le taux de reconnaissance, d'incertitude et de non-reconnaissance ;
-   - les faux positifs hors zone ;
-   - la justesse du lieu nommé ;
-   - l'erreur de la destination en mètres ;
-   - la justesse par niveau de confiance et par condition (nuit, angle…) ;
-   - le recouvrement des scores justes et faux.
-2. **Distances géotag → lieu** données par `audit_references.py` (médiane, 90 %) : elles fixent `VPR_MAX_PLACE_DISTANCE_M` et la distance maximale de `link_places.py`.
-3. **Objectif de `HIGH`** : fixer une exigence mesurable, par exemple « au moins 95 % des résultats HIGH sont justes sur le jeu de test », et ne garder ce niveau que s'il la tient.
-
-## Performance et passage à l'échelle
-
-- **`IndexFlatIP`** : recherche exacte. Chaque requête parcourt tous les vecteurs : temps proportionnel à N × 8448, à mesurer dans les logs (`FAISS ... ms`).
-- **Mémoire** : N × 8448 × 4 octets, soit 5,11 Go pour 151 202 références, chargés entièrement au démarrage.
-- **Ajout** : sans réentraînement.
-- **Concurrence** : MegaLoc est sérialisé par un verrou (un seul calcul GPU à la fois). Les requêtes HTTP restent synchrones.
-- **Pistes à évaluer avant tout changement**, en comparant au Flat le rappel@10 sur un jeu de requêtes, la mémoire et la latence p95 :
-  - `IVF` : recherche plus rapide, entraînement nécessaire, mémoire inchangée ;
-  - `HNSW` : très rapide et bon rappel, construction lente, mémoire du graphe en plus ;
-  - `PQ` / `IVF-PQ` (éventuellement avec OPQ et réordonnancement exact) : mémoire divisée par 50 à 200, au prix du rappel.
-
-  Sous environ un million de références, le Flat reste le choix le plus simple tant que la RAM et la latence mesurées le permettent.
-
-## Tests
-
-```bash
-python -m pytest
-```
-
-Les tests unitaires couvrent :
-- le moteur de décision, dont le cas Koutoubia réel, les auteurs et séquences, les doublons, les métadonnées manquantes et les coordonnées douteuses ;
-- les lieux concurrents ;
-- le contrat de l'API ;
-- les erreurs S3 et la désynchronisation index / base ;
-- la reprise et les statuts des embeddings, et la construction de l'index ;
-- le catalogue (lecture Overpass, association par titre) ;
-- le contrôle OpenMP et la configuration.
-
-Ils utilisent des doublures clairement identifiées : ni MegaLoc, ni PostgreSQL, ni S3. Un test avec doublure n'est jamais une reconnaissance réelle. La validation réelle passe par `check_pipeline.py`, puis par l'application.
-
-## Problèmes connus
-
-| Symptôme | Cause | Solution |
-| --- | --- | --- |
-| `Conflit OpenMP` au démarrage, ou `OMP: Error #15` | torch et faiss installés par pip sur macOS | environnement conda-forge (voir Installation) |
-| `VPR_DEVICE=mps impossible` | PyTorch sans MPS ou macOS < 14 | `environment-macos.yml`, macOS 14+ ; sinon `VPR_DEVICE=cpu` explicite |
-| `segmentation fault` pendant les embeddings | à identifier | section « Plantage » ci-dessus |
-| `S3 refuse l'URL signée ... region` | région du bucket inconnue | `AWS_DEFAULT_REGION` dans `.env` |
-| `PostGIS absent` | migrations non appliquées | `php artisan migrate` (PostgreSQL) |
-| `Catalogue des lieux absent` | migrations `places` non appliquées | migrations, puis `import_places.py` et `link_places.py` |
-| `Index incompatible avec le modèle chargé` | autre modèle ou autre prétraitement | revenir au modèle d'origine (`VPR_MEGALOC_REPO`) ou recalculer les embeddings |
-| `ABSENTE de reference_images` | base modifiée depuis la construction de l'index | même base que l'index, ou nouvelle construction |
-| Embeddings non indexés (`check_pipeline` étape 5) | index plus ancien que les embeddings | `python build_index.py` |
-| `/health` injoignable depuis le téléphone | `--host 0.0.0.0` oublié, pare-feu, Wi-Fi isolé | voir « Test réel » ; sinon partage de connexion du téléphone |
-
-## Limites actuelles
-
-- Règles non encore calibrées sur un jeu de test réel.
-- Fusion de la deuxième photo non gérée (`refinementToken`).
-- Quota invité et authentification non gérés : ils passeront par Laravel.
-- Catalogue : OSM seulement ; titres Flickr seulement (pas de tags ni de descriptions collectés). Wikidata et Overture restent à écrire.
-- Mapillary sans séquence tant que `backfill_mapillary.py` n'a pas tourné.
-- Index entièrement en mémoire (Flat).
+| `conflit OpenMP` au démarrage | PyTorch ou FAISS installés par pip sur Mac : recréer l'environnement conda (§2) |
+| `MegaLoc indisponible : VPR_DEVICE=mps impossible` | Python non arm64 ou PyTorch sans MPS : `conda activate doroob-vpr` |
+| `index calculé avec le modèle …` | Autre révision ou autres poids : vérifier `VPR_MEGALOC_REPO`, le cache torch.hub |
+| `index et manifeste désynchronisés` | Écriture interrompue : restaurer `megaloc.index.bak` et `megaloc.index.json.bak`, ou `python pipeline.py index` |
+| `embeddings anciens … non vérifiés` | `python pipeline.py check --verify-legacy`, puis `index` |
+| Le téléphone donne un ancien résultat | Comparer `revision` de `/health` et la révision dans le terminal Expo ; vérifier `EXPO_PUBLIC_VPR_MOCK=false` et l'IP |
+| Plantage natif pendant `embed` | `faulthandler` affiche la pile de chaque thread et la dernière ligne `lot …` ; relancer avec `--batch-size 4 --workers 2`, envoyer la sortie et le rapport `.ips` de macOS |
+| `SERVICE_BUSY` fréquent | Augmenter `VPR_MAX_WAITING` ou `VPR_QUEUE_TIMEOUT_S` ; sur GPU dédié, `VPR_MAX_CONCURRENT=2` |
+
+## 18. Limites connues
+
+- Règles non calibrées (§14) : le sens réel de `HIGH` reste à mesurer sur de vraies photos.
+- Recadrages : leurs scores ne sont pas calibrés ; ils sont pour cela plafonnés à `MEDIUM`.
+- Position facultative : sur Android, le sélecteur de photos retire souvent la position EXIF ; la
+  recherche est alors globale. Le téléphone ne demande jamais la localisation pendant un scan.
+- IVF-PQ : à évaluer sur les données réelles avant de l'activer (§10) ; ses vecteurs reconstruits
+  sont approchés (détection des quasi-doublons moins précise).
+- Panoramas Mapillary : décrits en une seule image équirectangulaire, moins bien reconnus.
+- Lieu montré par une référence : déduit de son titre, de sa position et de son cap, jamais vu
+  dans l'image. Une photo Flickr sans titre utile, prise hors d'un contour et à plus de
+  `VPR_NEAR_MAX_M` d'un lieu, ne nomme rien ; un monument vu de loin (au-delà de
+  `VPR_FACING_MAX_M`) n'est nommé que par des titres. Le champ de vision est supposé
+  (`VPR_CAMERA_FOV_DEG`), et rien ne détecte un bâtiment qui en cache un autre.
+- Contours : ceux d'OpenStreetMap ; un lieu mal tracé ou absent d'OSM ne peut pas être nommé.
+- Jetons d'affinement en mémoire : perdus au redémarrage (la photo suivante est analysée seule).

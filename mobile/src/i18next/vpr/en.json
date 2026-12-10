@@ -53,30 +53,25 @@
     "seeOnMap": "See on map",
     "newScan": "New scan",
     "discover": "Discover this place",
-    "disclaimer": "Result based on visual similarity. Check the surroundings once you're there.",
-    "announce": "Place identified: {{name}}",
-    "placeVerified": "Verified location of the place",
-    "estimatedArea": "Name unknown: the photo was taken within an area of about {{distance}}.",
-    "detailsTitle": "Details"
+    "announce": "Place identified: {{name}}"
   },
   "confidence": {
     "HIGH": {
       "label": "High confidence",
-      "hint": "Strong resemblance, and the location is confirmed by several independent sources."
+      "hint": "The place is recognized with strong certainty."
     },
     "MEDIUM": {
       "label": "Medium confidence",
-      "hint": "Part of the result is less certain: see the details below."
+      "hint": "Probable place: check your surroundings on site."
     },
     "LOW": {
       "label": "Low confidence",
-      "hint": "The match is uncertain. Compare the photos carefully."
+      "hint": "Uncertain match: compare the two photos carefully."
     }
   },
   "credit": {
-    "by": "© {{author}}",
-    "contributors": "© {{source}} contributors",
-    "viewSource": "View source"
+    "license": "Image licensed under {{license}}",
+    "details": "Image credits"
   },
   "partial": {
     "title": "Location uncertain",
@@ -145,6 +140,7 @@
     "zoneTitle": "Likely area",
     "legendPlace": "Photographed place",
     "legendZone": "Likely area",
+    "legendCamera": "Where the photo was taken (estimate)",
     "legendYou": "Your position",
     "zoneHint": "Approximate area of about {{distance}}. The exact spot isn't known.",
     "showMyLocation": "Show my location",
@@ -169,16 +165,6 @@
   },
   "common": {
     "close": "Close"
-  },
-  "aspects": {
-    "visual": "Resemblance",
-    "place": "Place",
-    "location": "Photo position"
-  },
-  "levels": {
-    "HIGH": "high",
-    "MEDIUM": "medium",
-    "LOW": "low"
   },
   "category": {
     "mosque": "Mosque",

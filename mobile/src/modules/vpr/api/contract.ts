@@ -72,8 +72,6 @@ function parseReferenceImage(value: unknown): ReferenceImage | undefined {
   if (!url || !/^https?:\/\//.test(url)) return undefined;
   return {
     url,
-    source: asString(value.source) ?? "unknown",
-    author: asString(field(value, "author", "credit")),
     license: asString(value.license),
     pageUrl: asString(field(value, "pageUrl", "page_url")),
   };
@@ -87,24 +85,17 @@ function parseArea(value: unknown): ProbableArea | undefined {
   return { center, radiusMeters };
 }
 
+/** visualConfidence, locationConfidence and placeConfidence stay in the API for diagnosis only. */
 function parseMatch(body: Json): MatchResult {
   const location = parseCoordinates(body.location);
   const confidence = parseConfidence(body.confidence);
   if (!location || !confidence) throw new VprError("BAD_RESPONSE");
 
-  const locationLabel = isObject(body.location)
-    ? asString(field(body.location, "label", "address"))
-    : undefined;
-
   return {
     status: "MATCH_FOUND",
     place: parsePlace(body.place),
     location,
-    locationLabel,
     confidence,
-    visualConfidence: parseConfidence(field(body, "visualConfidence", "visual_confidence")),
-    locationConfidence: parseConfidence(field(body, "locationConfidence", "location_confidence")),
-    placeConfidence: parseConfidence(field(body, "placeConfidence", "place_confidence")),
     estimatedCameraLocation: parseArea(
       field(body, "estimatedCameraLocation", "estimated_camera_location"),
     ),
@@ -118,7 +109,6 @@ function parsePartial(body: Json): PartialResult {
   return {
     status: "PARTIAL_MATCH",
     area: parseArea(field(body, "probableArea", "probable_area", "area")),
-    visualConfidence: parseConfidence(field(body, "visualConfidence", "visual_confidence")),
     refinementToken: asString(
       field(body, "refinementToken", "refinement_token"),
     ),

@@ -53,30 +53,25 @@
     "seeOnMap": "Voir sur la carte",
     "newScan": "Nouveau scan",
     "discover": "Découvrir ce lieu",
-    "disclaimer": "Résultat fondé sur la ressemblance visuelle. Vérifiez les alentours sur place.",
-    "announce": "Lieu identifié : {{name}}",
-    "placeVerified": "Position vérifiée du lieu",
-    "estimatedArea": "Nom inconnu : la photo a été prise dans une zone d'environ {{distance}}.",
-    "detailsTitle": "Détail"
+    "announce": "Lieu identifié : {{name}}"
   },
   "confidence": {
     "HIGH": {
       "label": "Confiance élevée",
-      "hint": "Forte ressemblance, et position confirmée par plusieurs sources indépendantes."
+      "hint": "Lieu reconnu avec une forte certitude."
     },
     "MEDIUM": {
       "label": "Confiance moyenne",
-      "hint": "Une partie du résultat est moins sûre : voir le détail ci-dessous."
+      "hint": "Lieu probable : vérifiez les alentours sur place."
     },
     "LOW": {
       "label": "Confiance faible",
-      "hint": "La correspondance est incertaine. Comparez attentivement les photos."
+      "hint": "Correspondance incertaine : comparez attentivement les photos."
     }
   },
   "credit": {
-    "by": "© {{author}}",
-    "contributors": "© Contributeurs {{source}}",
-    "viewSource": "Voir la source"
+    "license": "Image sous licence {{license}}",
+    "details": "Crédits de l'image"
   },
   "partial": {
     "title": "Localisation incertaine",
@@ -145,6 +140,7 @@
     "zoneTitle": "Zone probable",
     "legendPlace": "Lieu photographié",
     "legendZone": "Zone probable",
+    "legendCamera": "Prise de vue (estimation)",
     "legendYou": "Votre position",
     "zoneHint": "Zone approximative d'environ {{distance}}. L'endroit exact n'est pas connu.",
     "showMyLocation": "Afficher ma position",
@@ -169,16 +165,6 @@
   },
   "common": {
     "close": "Fermer"
-  },
-  "aspects": {
-    "visual": "Ressemblance",
-    "place": "Lieu",
-    "location": "Position de la photo"
-  },
-  "levels": {
-    "HIGH": "élevée",
-    "MEDIUM": "moyenne",
-    "LOW": "faible"
   },
   "category": {
     "mosque": "Mosquée",

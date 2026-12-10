@@ -61,13 +61,9 @@ function mockMatch(): RecognitionResult {
     },
     location: placeLocation,
     confidence: "MEDIUM",
-    visualConfidence: "HIGH",
-    placeConfidence: "MEDIUM",
-    locationConfidence: "LOW",
     referenceImage: {
       url: reference.uri,
-      source: "mock",
-      author: "Image de démonstration",
+      license: "Image de démonstration",
     },
   };
 }

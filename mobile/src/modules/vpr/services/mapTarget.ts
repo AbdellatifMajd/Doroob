@@ -11,6 +11,8 @@ export function mapTargetForMatch(result: MatchResult, unnamed: string): MapTarg
       kind: "place",
       title: result.place.name ?? unnamed,
       coordinates: result.place.location,
+      cameraArea: result.estimatedCameraLocation,
+      attribution: result.place.attribution,
     };
   }
   if (result.estimatedCameraLocation) {

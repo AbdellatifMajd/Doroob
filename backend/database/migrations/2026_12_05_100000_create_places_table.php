@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Schema;
 
 /*
  * Catalogue des lieux touristiques (service VPR) : identité et coordonnées vérifiées d'un lieu.
- * Rempli par microservices/vpr-service/import_places.py (OpenStreetMap). Les informations d'un
- * lieu ne sont stockées qu'une fois : les photos de référence y sont reliées par
- * reference_place_links, jamais recopiées.
+ * Rempli par microservices/vpr-service/pipeline.py places (OpenStreetMap). Le lieu que montre
+ * une photo de référence se calcule à chaque reconnaissance (contour : colonne area, ajoutée
+ * par 2026_12_08_100000) ; aucune association n'est stockée.
  */
 return new class extends Migration
 {
