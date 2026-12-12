@@ -1,9 +1,5 @@
-import { View, Text } from "react-native";
+import { VprScannerScreen } from "../modules/vpr";
 
 export default function ScannerPage() {
-  return (
-    <View>
-      <Text>Scanner Page</Text>
-    </View>
-  );
+  return <VprScannerScreen />;
 }

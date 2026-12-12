@@ -115,14 +115,14 @@
     "copyright": "© 2026 Doroob. All rights reserved."
   },
 
+  "tabs": {
+    "home": "Home",
+    "scanner": "Scanner"
+  },
+
   "photoScanner": {
     "sectionTitle": "See It. Snap It. Find It.",
     "sectionDescription": "Not sure where a place is in Marrakech? Upload a photo and let Doroob help you discover its location.",
-    "choosePhoto": "Choose your photo",
-    "changePhoto": "Change selected photo",
-    "readyTitle": "Ready to discover this place?",
-    "readyDescription": "Sign in to identify this location and explore its surroundings in Marrakech.",
-    "discoverButton": "Discover this place",
-    "signInRequired": "Sign in required to continue"
+    "choosePhoto": "Choose your photo"
   }
 }

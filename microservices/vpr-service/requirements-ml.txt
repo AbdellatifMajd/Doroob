@@ -1,0 +1,11 @@
+# PyTorch + FAISS par pip : Linux (CUDA ou CPU).
+# Sur macOS, préférer environment-macos.yml : les wheels pip de torch et de faiss-cpu
+# embarquent chacune leur libomp, et le service refuse de démarrer avec deux OpenMP.
+#
+# Linux sans GPU, version CPU de PyTorch (évite les ~3 Go de bibliothèques CUDA) :
+#   pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cpu
+#   pip install numpy==2.5.5 faiss-cpu==1.15.1
+torch==2.14.0
+torchvision==0.29.0
+numpy==2.5.5
+faiss-cpu==1.15.1

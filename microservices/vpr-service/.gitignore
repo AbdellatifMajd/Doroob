@@ -1,0 +1,19 @@
+# Secrets : copier .env.example en .env, jamais commité
+.env
+.env.*
+!.env.example
+
+# Données générées : embeddings, index FAISS et manifestes, réponses OpenStreetMap, verrous
+data/
+*.npz
+*.index
+*.index.bak
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Système
+.DS_Store

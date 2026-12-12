@@ -1,8 +1,8 @@
 import "../../global.css"
 import "../i18next"
-import TripDetails from "./questionnaire/tripDetails";  
+import SplashPage from "../pages/auth/SplashPage";
 export default function Index() {
   return (
-    <TripDetails/>
+    <SplashPage/>
   );
 }

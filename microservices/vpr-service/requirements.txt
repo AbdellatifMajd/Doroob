@@ -1,0 +1,28 @@
+# Dépendances communes au service et au pipeline (Python 3.12).
+# PyTorch, torchvision, NumPy et FAISS s'installent à part, selon la plateforme :
+#   - macOS Apple Silicon (MPS) : environment-macos.yml (conda-forge, une seule OpenMP)
+#   - Linux (CUDA ou CPU)       : requirements-ml.txt (pip)
+# Voir README.md, « Installation ».
+
+# Service HTTP
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+
+# PostgreSQL, S3, configuration, API externes
+psycopg[binary]==3.3.9
+boto3==1.44.17
+python-dotenv==1.2.4
+requests==2.34.2
+
+# Images, mémoire, noms de lieux
+pillow==13.0.0
+psutil==7.2.2
+rapidfuzz==3.14.7
+
+# MegaLoc (torch.hub) télécharge ses poids depuis Hugging Face
+huggingface_hub==2.5.0
+safetensors==0.8.0
+
+# Collecte Flickr (pipeline.py collect --source flickr)
+duckdb==2.0.1
