@@ -33,8 +33,8 @@ export default function LoginPage() {
 
     return (
         <AuthLayout>
-            <AuthHeader title="Bon Retour Parmi Nous"
-                        description="Connectez-vous pour retrouver vos carnets de route et vos guides"></AuthHeader>
+            <AuthHeader title="Welcome Back"
+                        description="Sign in to access your travel journals and guides"></AuthHeader>
 
             <View className="w-full">
 
@@ -48,7 +48,7 @@ export default function LoginPage() {
 
                     <TextInput
                         className="flex-1 ml-3 text-sm text-[#6D3C28]"
-                        placeholder="Adresse e-mail"
+                        placeholder="Email address"
                         placeholderTextColor="#A08B80"
                         keyboardType="email-address"
                         autoCapitalize="none"
@@ -65,7 +65,7 @@ export default function LoginPage() {
 
                     <TextInput
                         className="flex-1 ml-3 text-sm text-[#6D3C28]"
-                        placeholder="Mot de passe"
+                        placeholder="Password"
                         placeholderTextColor="#A08B80"
                         secureTextEntry={!passwordVisible}
                     />
@@ -88,22 +88,22 @@ export default function LoginPage() {
                 <View className="flex-row justify-between items-center mb-[25px]">
                     <TouchableOpacity>
                         <Text className="text-[13px] text-[#6D3C28]">
-                            Rester Connecté
+                            Stay signed in
                         </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity>
                         <Text className="text-[13px] text-[#6D3C28] font-semibold">
-                            Mot de passe oublié ?
+                            Forgot password?
                         </Text>
                     </TouchableOpacity>
                 </View>
-                <PrimaryButton title="Se connecter" onPress={handleLogin}></PrimaryButton>
+                <PrimaryButton title="Sign in" onPress={handleLogin}></PrimaryButton>
             </View>
 
-            <SocialAuthButtons title="OU SE CONNECTER VIA"/>
+            <SocialAuthButtons title="OR SIGN IN WITH"/>
 
-            <AuthFooter message="Vous n'avez pas de compte ?" actionText="Créer un compte"
+            <AuthFooter message="Don't have an account?" actionText="Create an account"
                         onAction={() => router.replace("auth/SignupPage")}></AuthFooter>
         </AuthLayout>
     );

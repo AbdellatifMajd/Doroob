@@ -1,0 +1,1 @@
+export { default } from "../../pages/Questionnaire/TravelPreferences/TravelPreferencesPage";

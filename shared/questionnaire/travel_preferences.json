@@ -1,0 +1,235 @@
+{
+  "questions": [
+    {
+      "id": 1,
+      "category": "PLACES AND SURROUNDINGS",
+      "title": "Which places and surroundings do you want to avoid?",
+      "subtitle": "The places, landscapes and atmospheres in and around Marrakech that don't suit you.",
+      "options": [
+        {
+          "id": 1,
+          "title": "Very touristy, crowded sites",
+          "description": "Packed squares, queues and street hustlers, like Jemaa el-Fna square.",
+          "tags": [
+            "crowds",
+            "mass-tourism",
+            "noise",
+            "waiting"
+          ],
+          "image": "https://images.unsplash.com/photo-1587974928442-77dc3e0dba72?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 2,
+          "title": "Remote villages and isolated places",
+          "description": "Far from the city: few services, little comfort and weak phone signal.",
+          "tags": [
+            "isolation",
+            "rural",
+            "basic-comfort",
+            "long-journeys"
+          ],
+          "image": "https://images.unsplash.com/photo-1489749798305-4fea3ae63d43?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 3,
+          "title": "Desert and intense heat",
+          "description": "Dunes, long dirt tracks, sand and extreme temperatures.",
+          "tags": [
+            "desert",
+            "heat",
+            "outdoors",
+            "long-journeys"
+          ],
+          "image": "https://images.unsplash.com/photo-1473580044384-7ba9967e16a0?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 4,
+          "title": "Mountains and winding roads",
+          "description": "Altitude, cool weather, sharp bends and motion sickness.",
+          "tags": [
+            "mountains",
+            "altitude",
+            "winding-roads",
+            "long-journeys"
+          ],
+          "image": "https://images.unsplash.com/photo-1451337516015-6b6e9a44a8a3?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 5,
+          "title": "Places that serve alcohol",
+          "description": "Bars, rooftops and restaurants serving alcoholic drinks.",
+          "tags": [
+            "alcohol",
+            "nightlife"
+          ],
+          "image": "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400&h=400&fit=crop&auto=format"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "category": "ACTIVITIES AND VISITS",
+      "title": "Which activities don't you want to do?",
+      "subtitle": "What tires you, makes you uncomfortable or doesn't interest you.",
+      "options": [
+        {
+          "id": 6,
+          "title": "Physical effort",
+          "description": "Hikes, long walks, climbs and rough terrain.",
+          "tags": [
+            "physical-effort",
+            "walking",
+            "outdoors"
+          ],
+          "image": "https://images.unsplash.com/photo-1551632811-561732d1e306?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 7,
+          "title": "Thrill activities",
+          "description": "Quad biking, buggies, hot-air balloons, zip lines and extreme sports.",
+          "tags": [
+            "thrills",
+            "speed",
+            "risk"
+          ],
+          "image": "https://images.unsplash.com/photo-1489731254138-5401fb834d9c?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 8,
+          "title": "Animal rides",
+          "description": "Camel, horse, donkey or horse-drawn carriage rides.",
+          "tags": [
+            "animals",
+            "camels",
+            "horses"
+          ],
+          "image": "https://images.unsplash.com/photo-1489493585363-d69421e0edd3?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 9,
+          "title": "Museums and cultural visits",
+          "description": "Monuments, museums, palaces and historical guided tours.",
+          "tags": [
+            "museums",
+            "monuments",
+            "guided-tours"
+          ],
+          "image": "https://images.unsplash.com/photo-1564399579883-451a5d44ec08?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 10,
+          "title": "Souks, shopping and haggling",
+          "description": "Busy market alleys, pushy sellers and bargaining over prices.",
+          "tags": [
+            "souks",
+            "shopping",
+            "haggling",
+            "crowds"
+          ],
+          "image": "https://images.unsplash.com/photo-1772203151689-9aef3e0396be?w=400&h=400&fit=crop&auto=format"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "category": "ACCOMMODATION AND GETTING AROUND",
+      "title": "Where don't you want to sleep, and how don't you want to travel?",
+      "subtitle": "The types of accommodation and transport that don't suit you.",
+      "options": [
+        {
+          "id": 11,
+          "title": "Hostels and shared dorms",
+          "description": "Shared rooms, bunk beds and shared bathrooms.",
+          "tags": [
+            "shared-rooms",
+            "lack-of-privacy",
+            "low-budget"
+          ],
+          "image": "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 12,
+          "title": "Traditional riads",
+          "description": "Old houses in the medina: narrow stairs, often no elevator and no nearby parking.",
+          "tags": [
+            "riads",
+            "medina",
+            "stairs"
+          ],
+          "image": "https://images.unsplash.com/photo-1761828122922-5a839ada5b76?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 13,
+          "title": "Bivouac and camping",
+          "description": "Nights in a tent, in the desert or the mountains, with basic comfort.",
+          "tags": [
+            "camping",
+            "desert",
+            "outdoors",
+            "basic-comfort"
+          ],
+          "image": "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 14,
+          "title": "Public transport",
+          "description": "Buses, shared grand taxis and often crowded trains.",
+          "tags": [
+            "public-transport",
+            "crowds",
+            "waiting"
+          ],
+          "image": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 15,
+          "title": "Long car journeys",
+          "description": "More than 3 hours on the road in a single day.",
+          "tags": [
+            "car",
+            "long-journeys"
+          ],
+          "image": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=400&h=400&fit=crop&auto=format"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "category": "PACE AND CONSTRAINTS",
+      "title": "Which constraints do you want to avoid?",
+      "subtitle": "Your pace and the way you like to visit during your stay.",
+      "options": [
+        {
+          "id": 16,
+          "title": "Overloaded days",
+          "description": "Back-to-back visits with no breaks or free time.",
+          "tags": [
+            "busy-schedule",
+            "fatigue"
+          ],
+          "image": "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 17,
+          "title": "Very early wake-ups",
+          "description": "Departures before 8 a.m. for excursions.",
+          "tags": [
+            "early-wake-up",
+            "fatigue"
+          ],
+          "image": "https://images.unsplash.com/photo-1495364141860-b0d03eccd065?w=400&h=400&fit=crop&auto=format"
+        },
+        {
+          "id": 18,
+          "title": "Large group excursions",
+          "description": "Sharing visits with many strangers.",
+          "tags": [
+            "groups",
+            "crowds"
+          ],
+          "image": "https://images.unsplash.com/photo-1539635278303-d4002c07eae3?w=400&h=400&fit=crop&auto=format"
+        }
+      ]
+    }
+  ]
+}

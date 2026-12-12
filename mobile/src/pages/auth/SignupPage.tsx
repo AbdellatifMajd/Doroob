@@ -22,9 +22,9 @@ export default function SignupPage() {
 
     return (
         <AuthLayout>
-            <AuthHeader title="CREER VOTRE COMPTE"
-                        description="Accédez à des itinéraires exclusifs, secrets locaux et réservations simplifiées"
-                        subtitle="Rejoignez la communauté des exploiteurs"></AuthHeader>
+            <AuthHeader title="CREATE YOUR ACCOUNT"
+                        description="Get exclusive itineraries, local secrets and simplified bookings"
+                        subtitle="Join the explorers community"></AuthHeader>
 
 
             <View className="w-full">
@@ -38,7 +38,7 @@ export default function SignupPage() {
 
                     <TextInput
                         className="flex-1 ml-3 text-sm text-[#6D3C28]"
-                        placeholder="name"
+                        placeholder="Name"
                         placeholderTextColor="#A08B80"
                         keyboardType="default"
                         autoCapitalize="none"
@@ -55,7 +55,7 @@ export default function SignupPage() {
 
                     <TextInput
                         className="flex-1 ml-3 text-sm text-[#6D3C28]"
-                        placeholder="Adresse e-mail"
+                        placeholder="Email address"
                         placeholderTextColor="#A08B80"
                         keyboardType="email-address"
                         autoCapitalize="none"
@@ -72,7 +72,7 @@ export default function SignupPage() {
 
                     <TextInput
                         className="flex-1 ml-3 text-sm text-[#6D3C28]"
-                        placeholder="Mot de passe"
+                        placeholder="Password"
                         placeholderTextColor="#A08B80"
                         secureTextEntry={!passwordVisible}
                     />
@@ -103,24 +103,23 @@ export default function SignupPage() {
                     />
 
                     <Text className="text-sm text-[#8A7063] mb-[10px]">
-                        J'accepte les{" "}
+                        I accept Doroob&apos;s{" "}
                         <Text className="text-sm mb-[10px] underline text-[#6D3C28]">
-                            conditions Générales
+                            Terms of Service
                         </Text>
-                        {" "}et la{" "}
+                        {" "}and{" "}
                         <Text className="text-sm mb-[10px] underline text-[#6D3C28]">
-                            Politique de Confidentialité
+                            Privacy Policy
                         </Text>
-                        {" "}de Doroob
                     </Text>
                 </Pressable>
-                <PrimaryButton title="Créer un compte" onPress={() => alert("Créer un compte")}></PrimaryButton>
+                <PrimaryButton title="Create an account" onPress={() => alert("Create an account")}></PrimaryButton>
 
             </View>
-            <SocialAuthButtons title="OU S'INSCRIRE VIA"/>
+            <SocialAuthButtons title="OR SIGN UP WITH"/>
 
 
-            <AuthFooter message="Vous avez déjà un compte ?"actionText=" Se connecter"
+            <AuthFooter message="Already have an account?" actionText=" Sign in"
                         onAction={() => router.replace("auth/LoginPage")}></AuthFooter>
         </AuthLayout>
     );
