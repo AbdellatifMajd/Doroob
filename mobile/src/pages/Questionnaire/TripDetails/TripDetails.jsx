@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useRouter } from 'expo-router';
+import { useDispatch, useSelector } from 'react-redux';
 
 import {
   Ionicons,
@@ -26,6 +27,8 @@ import {
   createTrip,
   getAiServiceUrl,
 } from '../../../services/travelProfileApi';
+import { saveTrip } from '../../../services/preferencesStorage';
+import { setTrip } from '../../../store/preferencesSlice';
 
 const MONTHS = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -135,6 +138,10 @@ function DayButton({ icon, onPress, disabled }) {
 export default function TripDetails() {
 
   const router = useRouter();
+  const dispatch = useDispatch();
+  const userId = useSelector((state) => state.auth.user?.id);
+  // Préférences déjà données : on ne repose que les questions du séjour.
+  const hasPreferences = useSelector((state) => state.preferences.avoidTags !== null);
 
   const [departureDate, setDepartureDate] = useState(() => addDays(today(), 7));
   const [returnDate, setReturnDate] = useState(() => addDays(today(), 14));
@@ -198,10 +205,23 @@ export default function TripDetails() {
         budget: { amount: budgetAmount, currency },
       });
 
-      router.push({
-        pathname: '/questionnaire/preferences',
-        params: { tripId: trip.trip_id },
-      });
+      const savedTrip = {
+        tripId: trip.trip_id,
+        departureDate: toIsoDate(departureDate),
+        returnDate: toIsoDate(returnDate),
+        days,
+      };
+      dispatch(setTrip(savedTrip));
+      await saveTrip(userId, savedTrip).catch((e) => console.warn('Could not save the trip:', e));
+
+      if (hasPreferences) {
+        router.dismissTo('/recommendations');
+      } else {
+        router.push({
+          pathname: '/questionnaire/preferences',
+          params: { tripId: trip.trip_id },
+        });
+      }
     } catch (error) {
       console.warn('Could not save the trip:', error);
       showMessage(
@@ -568,7 +588,7 @@ export default function TripDetails() {
         >
 
           <Text className="text-white font-bold text-base mr-2">
-            {isSubmitting ? 'Saving...' : 'Next'}
+            {isSubmitting ? 'Saving...' : hasPreferences ? 'Continue' : 'Next'}
           </Text>
 
           {isSubmitting ? (

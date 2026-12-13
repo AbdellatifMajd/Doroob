@@ -8,11 +8,15 @@ import {
 export default function PrimaryButton({
                                           title,
                                           onPress,
+                                          disabled = false,
                                       }) {
     return (
         <TouchableOpacity
             onPress={onPress}
-            className="w-full h-[55px] bg-[#6D3C28] rounded-[15px] justify-center items-center"
+            disabled={disabled}
+            className={`w-full bg-[#4b2e1e] rounded-full py-4 flex-row justify-center items-center ${
+                disabled ? "opacity-70" : "opacity-100"
+            }`}
         >
             <Text className="text-white text-base font-bold">
                 {title}

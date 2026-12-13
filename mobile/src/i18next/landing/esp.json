@@ -77,7 +77,10 @@
 
   "tabs": {
     "home": "Inicio",
-    "scanner": "Escáner"
+    "search": "Buscar",
+    "scanner": "Escáner",
+    "recommendations": "Recomendaciones",
+    "searchPlaceholder": "Buscar un lugar en Marrakech"
   },
 
   "photoScanner": {

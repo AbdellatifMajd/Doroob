@@ -14,25 +14,41 @@ import PrimaryButton from "@/components/auth/PrimaryButton";
 import SocialAuthButtons from "@/components/auth/SocialAuthButtons";
 import AuthFooter from "@/components/auth/AuthFooter";
 import { useDispatch } from "react-redux";
-import {login} from "../../store/authSlice"
+import {loginUser} from "../../services/authApi";
+import {startSession} from "../../store/authSlice/session";
+import {goAfterAuth} from "./afterAuth";
 
 export default function LoginPage() {
     const [passwordVisible, setPasswordVisible] = useState(false);
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const dispatch = useDispatch();
-      const { redirect } = useLocalSearchParams();
+    const { redirect } = useLocalSearchParams();
 
+    const handleLogin = async () => {
+        if (isSubmitting) return;
 
-    const handleLogin = () => {
-    dispatch(login());
+        if (!email.trim() || !password) {
+            setError("Please enter your email and password.");
+            return;
+        }
 
-    // Back to the scanner already open below: the selected photo is still there.
-    if (redirect === "/scanner") {
-      router.dismissTo("/scanner");
-      return;
-    }
+        setError("");
+        setIsSubmitting(true);
+        try {
+            const session = await loginUser({ email, password });
+            await startSession(dispatch, session);
+        } catch (e) {
+            setError(e.message);
+            setIsSubmitting(false);
+            return;
+        }
+        setIsSubmitting(false);
 
-    router.replace("/LandingPage");
-}
+        goAfterAuth(redirect);
+    };
 
     return (
         <AuthLayout>
@@ -42,35 +58,44 @@ export default function LoginPage() {
             <View className="w-full">
 
                 <View
-                    className="flex-row items-center bg-white rounded-[15px] px-[15px] h-[55px] mb-[18px] border border-[#E6D4C9]">
+                    className="flex-row items-center bg-white rounded-2xl px-4 h-[55px] mb-4 border border-gray-200">
                     <Ionicons
                         name="mail-outline"
                         size={22}
-                        color="#6D3C28"
+                        color="#4b2e1e"
                     />
 
                     <TextInput
-                        className="flex-1 ml-3 text-sm text-[#6D3C28]"
+                        className="flex-1 h-full ml-3 py-0 text-[14px] text-[#4b2e1e]"
+                        textAlignVertical="center"
                         placeholder="Email address"
-                        placeholderTextColor="#A08B80"
+                        placeholderTextColor="#9CA3AF"
                         keyboardType="email-address"
                         autoCapitalize="none"
+                        autoComplete="email"
+                        value={email}
+                        onChangeText={setEmail}
                     />
                 </View>
 
                 <View
-                    className="flex-row items-center bg-white rounded-[15px] px-[15px] h-[55px] mb-[18px] border border-[#E6D4C9]">
+                    className="flex-row items-center bg-white rounded-2xl px-4 h-[55px] mb-4 border border-gray-200">
                     <Ionicons
                         name="lock-closed-outline"
                         size={22}
-                        color="#6D3C28"
+                        color="#4b2e1e"
                     />
 
                     <TextInput
-                        className="flex-1 ml-3 text-sm text-[#6D3C28]"
+                        className="flex-1 h-full ml-3 py-0 text-[14px] text-[#4b2e1e]"
+                        textAlignVertical="center"
                         placeholder="Password"
-                        placeholderTextColor="#A08B80"
+                        placeholderTextColor="#9CA3AF"
                         secureTextEntry={!passwordVisible}
+                        autoCapitalize="none"
+                        value={password}
+                        onChangeText={setPassword}
+                        onSubmitEditing={handleLogin}
                     />
 
                     <TouchableOpacity
@@ -83,25 +108,34 @@ export default function LoginPage() {
                                     : "eye-off-outline"
                             }
                             size={22}
-                            color="#6D3C28"
+                            color="#4b2e1e"
                         />
                     </TouchableOpacity>
                 </View>
 
                 <View className="flex-row justify-between items-center mb-[25px]">
                     <TouchableOpacity>
-                        <Text className="text-[13px] text-[#6D3C28]">
+                        <Text className="text-[13px] text-[#4b2e1e]">
                             Stay signed in
                         </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity>
-                        <Text className="text-[13px] text-[#6D3C28] font-semibold">
+                        <Text className="text-[13px] text-[#4b2e1e] font-semibold">
                             Forgot password?
                         </Text>
                     </TouchableOpacity>
                 </View>
-                <PrimaryButton title="Sign in" onPress={handleLogin}></PrimaryButton>
+                {error ? (
+                    <Text className="text-[13px] text-red-600 text-center mb-3">
+                        {error}
+                    </Text>
+                ) : null}
+                <PrimaryButton
+                    title={isSubmitting ? "Signing in..." : "Sign in"}
+                    onPress={handleLogin}
+                    disabled={isSubmitting}
+                ></PrimaryButton>
             </View>
 
             <SocialAuthButtons title="OR SIGN IN WITH"/>

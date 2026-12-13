@@ -8,12 +8,14 @@ import ComparisonSection from "../components/landing/ComparisonSection";
 import RecommendationSection from "../components/landing/RecommendationSection";
 import PhotoScannerSection from "../components/landing/PhotoScannerSection";
 import Footer from "../components/landing/Footer";
+import HomeSearchBar from "../components/landing/HomeSearchBar";
 
 export default function LandingPage() {
   return (
     <ScrollView className="flex-1 bg-background">
       <Header />
       <View className="w-full max-w-3xl self-center px-5">
+        <HomeSearchBar />
         <HeroSection />
         <VideoPreview />
         <MapPreview />

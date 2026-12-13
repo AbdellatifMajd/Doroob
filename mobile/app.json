@@ -26,7 +26,8 @@
         {
           "locationWhenInUsePermission": "Doroob shows your position on the map to guide you to the place you identified."
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }

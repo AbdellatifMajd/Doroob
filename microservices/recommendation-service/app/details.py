@@ -47,6 +47,13 @@ def osm_info(tags: dict) -> dict:
     cuisine = text("cuisine")
     stars = text("stars")
     rooms = text("rooms")
+
+    # Entrée : fee=yes/no ; le prix est dans « charge » (ou parfois directement dans « fee »)
+    fee_tag = (text("fee") or "").lower()
+    fee = {"yes": True, "no": False}.get(fee_tag)
+    charge = text("charge") or text("fee:amount") or (text("fee") if fee is None and any(c.isdigit() for c in fee_tag) else None)
+    if charge and fee is None:
+        fee = True
     return {
         "opening_hours": text("opening_hours"),
         "phone": text("phone") or text("contact:phone"),
@@ -55,7 +62,8 @@ def osm_info(tags: dict) -> dict:
                    if cuisine else [],
         "stars": int(stars) if stars and stars.isdigit() else None,
         "rooms": int(rooms) if rooms and rooms.isdigit() else None,
-        "fee": {"yes": True, "no": False}.get(text("fee") or ""),
+        "fee": fee,
+        "charge": charge,
         "halal": {"yes": True, "only": True, "no": False}.get(text("diet:halal") or ""),
         "description": text("description"),
     }

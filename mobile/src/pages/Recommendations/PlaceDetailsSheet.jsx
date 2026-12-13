@@ -26,7 +26,8 @@ const MINI_MAP_DELTA = 0.006;
 /**
  * Fiche d'un lieu recommandé, en plein écran (glisser vers le bas pour fermer sur iOS).
  * Affiche tout de suite ce que la carte connaît déjà, puis complète avec GET /places/{id} :
- * galerie, résumé Wikipedia, infos pratiques OpenStreetMap.
+ * galerie et infos pratiques (OpenStreetMap, guide Wikivoyage : horaires, prix, site...).
+ * Pas de texte descriptif ou historique : seulement ce qui sert à organiser la visite.
  */
 export default function PlaceDetailsSheet({ place, onClose }) {
   return (
@@ -49,12 +50,9 @@ function PlaceDetails({ place, onClose }) {
   const [reloadKey, setReloadKey] = useState(0);
   // null | "map" (carte seule) | "directions" (itinéraire calculé dès l'ouverture)
   const [mapMode, setMapMode] = useState(null);
-  const [showFullArticle, setShowFullArticle] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
-    setError(false);
 
     fetchPlaceDetails(place.id, i18n.language)
       .then((result) => {
@@ -77,9 +75,6 @@ function PlaceDetails({ place, onClose }) {
   const category = categoryOf(data);
   const gallery = details?.gallery?.length ? details.gallery : place.photo ? [place.photo] : [];
   const info = details?.info;
-  const facts = details?.facts;
-  const about = details?.wikipedia?.extract || facts?.description || info?.description;
-  const articleSections = details?.wikipedia?.sections || [];
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom", "left", "right"]}>
@@ -121,6 +116,15 @@ function PlaceDetails({ place, onClose }) {
             </View>
           ) : null}
 
+          {data.includes?.length > 0 ? (
+            <View className="flex-row items-center mt-2">
+              <Ionicons name="add-circle-outline" size={14} color="#2e7d32" />
+              <Text className="text-xs text-[#2e7d32] ml-1">
+                Includes: {data.includes.join(", ")} (same site)
+              </Text>
+            </View>
+          ) : null}
+
           {(place.penalties || []).map((penalty) => (
             <View key={penalty.rule} className="flex-row items-center mt-2">
               <Ionicons name="alert-circle-outline" size={14} color="#b45309" />
@@ -131,68 +135,27 @@ function PlaceDetails({ place, onClose }) {
           {isLoading ? (
             <View className="flex-row items-center mt-5">
               <ActivityIndicator size="small" color={BROWN} />
-              <Text className="text-xs text-gray-500 ml-2">Loading history, photos and details...</Text>
+              <Text className="text-xs text-gray-500 ml-2">Loading photos and details...</Text>
             </View>
           ) : null}
 
           {error ? (
             <View className="flex-row items-center mt-5">
               <Ionicons name="cloud-offline-outline" size={16} color="#A67A5A" />
-              <Text className="text-xs text-gray-500 ml-2 flex-1">Couldn't load more details.</Text>
-              <TouchableOpacity onPress={() => setReloadKey((key) => key + 1)}>
+              <Text className="text-xs text-gray-500 ml-2 flex-1">Couldn’t load more details.</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setIsLoading(true);
+                  setError(false);
+                  setReloadKey((key) => key + 1);
+                }}
+              >
                 <Text className="text-xs font-bold text-[#4b2e1e] underline">Try again</Text>
               </TouchableOpacity>
             </View>
           ) : null}
 
-          {about || articleSections.length > 0 ? (
-            <Section title="About">
-              {about ? <Text className="text-sm text-gray-700 leading-[22px]">{about}</Text> : null}
-
-              {showFullArticle
-                ? articleSections.map((section, i) => (
-                    <View key={`${i}-${section.title}`} className="mt-4">
-                      <Text
-                        className={
-                          section.level <= 2
-                            ? "text-[15px] font-bold text-[#4b2e1e] mb-1"
-                            : "text-[13px] font-semibold text-[#6D3C28] mb-1"
-                        }
-                      >
-                        {section.title}
-                      </Text>
-                      <Text className="text-sm text-gray-700 leading-[22px]">{section.text}</Text>
-                    </View>
-                  ))
-                : null}
-
-              {articleSections.length > 0 ? (
-                <TouchableOpacity
-                  onPress={() => setShowFullArticle(!showFullArticle)}
-                  className="flex-row items-center self-start mt-3 rounded-full bg-[#EFE7DD] px-4 py-2"
-                >
-                  <Text className="text-[13px] font-bold text-[#4b2e1e] mr-1">
-                    {showFullArticle ? "Show less" : "Discover more"}
-                  </Text>
-                  <Ionicons name={showFullArticle ? "chevron-up" : "chevron-down"} size={15} color={BROWN} />
-                </TouchableOpacity>
-              ) : null}
-
-              {!showFullArticle && articleSections.length > 0 ? (
-                <Text className="text-[11px] text-gray-400 mt-2">
-                  {articleSections
-                    .filter((section) => section.level <= 2)
-                    .map((section) => section.title)
-                    .slice(0, 5)
-                    .join(" · ")}
-                </Text>
-              ) : null}
-            </Section>
-          ) : null}
-
-          <Guide guide={details?.guide} />
-
-          <PracticalInfo info={info} />
+          <PracticalInfo info={info} guide={details?.guide} kind={data.kind} />
 
           <Section title="Location">
             <TouchableOpacity
@@ -305,41 +268,34 @@ function Gallery({ photos, categoryIcon }) {
   );
 }
 
-/** Fiche du guide Wikivoyage : conseils, prix, horaires, accès. */
-function Guide({ guide }) {
-  if (!guide) return null;
-
-  const rows = [
-    guide.price && { icon: "pricetag-outline", label: "Price", value: guide.price },
-    guide.hours && { icon: "time-outline", label: "Hours", value: guide.hours },
-    guide.directions && { icon: "navigate-outline", label: "Getting there", value: guide.directions },
-    guide.address && { icon: "location-outline", label: "Address", value: guide.address },
-  ].filter(Boolean);
-
-  return (
-    <Section title="Travel guide">
-      <View className="bg-[#FBF6EF] rounded-2xl border border-[#EFE3D8] px-4 py-3">
-        {guide.text ? <Text className="text-sm text-gray-700 leading-[22px]">{guide.text}</Text> : null}
-
-        {rows.map((row, i) => (
-          <View key={row.label} className={`flex-row ${guide.text || i > 0 ? "mt-3" : ""}`}>
-            <Ionicons name={row.icon} size={16} color="#8b5a42" style={{ marginTop: 2 }} />
-            <View className="ml-3 flex-1">
-              <Text className="text-[11px] text-gray-400">{row.label}</Text>
-              <Text className="text-[13px] text-[#4b2e1e]">{row.value}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-    </Section>
-  );
+/** Prix d'entrée (visites) ou prix indicatif (restaurants, hébergements), si connu. */
+function priceRow(info, guide, kind) {
+  const amount = info?.charge || guide?.price;
+  if (kind !== "visit") {
+    return amount ? { icon: "pricetag-outline", label: "Price", value: amount } : null;
+  }
+  if (info?.fee === false) {
+    return { icon: "ticket-outline", label: "Entrance", value: "Free entry" };
+  }
+  if (amount || info?.fee) {
+    return {
+      icon: "ticket-outline",
+      label: "Entrance",
+      value: amount ? `Paid entry · ${amount}` : "Paid entry (price not available)",
+    };
+  }
+  return null;
 }
 
-function PracticalInfo({ info }) {
-  if (!info) return null;
+/** Infos pratiques : OpenStreetMap, complétées par le guide Wikivoyage (horaires, prix, accès). */
+function PracticalInfo({ info: osm, guide, kind }) {
+  if (!osm && !guide) return null;
+  const info = osm || {};
 
+  const hours = info.opening_hours || guide?.hours;
   const rows = [
-    info.opening_hours && { icon: "time-outline", label: "Opening hours", value: info.opening_hours },
+    priceRow(info, guide, kind),
+    hours && { icon: "time-outline", label: "Opening hours", value: hours },
     info.phone && {
       icon: "call-outline",
       label: "Phone",
@@ -355,12 +311,9 @@ function PracticalInfo({ info }) {
     info.cuisine?.length > 0 && { icon: "restaurant-outline", label: "Cuisine", value: info.cuisine.join(", ") },
     info.stars && { icon: "star-outline", label: "Rating", value: "★".repeat(Math.min(info.stars, 7)) },
     info.rooms && { icon: "bed-outline", label: "Rooms", value: String(info.rooms) },
-    info.fee !== null && info.fee !== undefined && {
-      icon: "ticket-outline",
-      label: "Entrance",
-      value: info.fee ? "Paid entry" : "Free entry",
-    },
     info.halal && { icon: "checkmark-circle-outline", label: "Halal", value: "Halal food" },
+    guide?.address && { icon: "location-outline", label: "Address", value: guide.address },
+    guide?.directions && { icon: "navigate-outline", label: "Getting there", value: guide.directions },
   ].filter(Boolean);
 
   if (rows.length === 0) return null;

@@ -117,7 +117,10 @@
 
   "tabs": {
     "home": "Home",
-    "scanner": "Scanner"
+    "search": "Search",
+    "scanner": "Scanner",
+    "recommendations": "Recommendations",
+    "searchPlaceholder": "Search a place in Marrakech"
   },
 
   "photoScanner": {

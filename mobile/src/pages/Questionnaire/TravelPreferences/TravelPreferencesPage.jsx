@@ -15,12 +15,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useDispatch, useSelector } from "react-redux";
+import { setAvoidTags } from "../../../store/preferencesSlice";
+import { savePreferences } from "../../../services/preferencesStorage";
 import { Ionicons, Feather } from "@expo/vector-icons";
 
 import {
   buildTravelPreferencesPayload,
   fetchTravelProfile,
-  formatTravelProfileSummary,
   getAiServiceUrl,
   ServiceError,
 } from "../../../services/travelProfileApi";
@@ -200,6 +202,8 @@ ${message}`);
 
 export default function TravelPreferencesPage() {
   const router = useRouter();
+  const dispatch = useDispatch();
+  const userId = useSelector((state) => state.auth.user?.id);
 
   const { tripId } = useLocalSearchParams();
 
@@ -317,12 +321,15 @@ export default function TravelPreferencesPage() {
     try {
       const profile = await fetchTravelProfile(payload);
 
-      const savedNote = tripId
-        ? `\n\nSaved with your trip details:\nai-service/data/trips/${tripId}.json`
-        : "\n\nNot saved: no trip linked.";
+      // Les tags du profil (ce qu'il faut éviter) servent aux recommandations :
+      // gardés pour l'onglet « Recommendations », même après redémarrage de l'app.
+      dispatch(setAvoidTags(profile.tags));
+      await savePreferences(userId, profile.tags).catch((e) =>
+        console.warn("Could not save the preferences:", e)
+      );
 
-      showMessage("Your travel profile", formatTravelProfileSummary(profile) + savedNote, () => {
-      });
+      // Retour aux onglets, sur « Recommendations »
+      router.dismissTo("/recommendations");
     } catch (error) {
       console.warn("Travel profile unavailable:", error);
 
@@ -466,7 +473,8 @@ export default function TravelPreferencesPage() {
 
             <View className="flex-row items-center border border-gray-200 bg-white rounded-xl pl-3.5 pr-1.5 h-[50px]">
               <TextInput
-                className="flex-1 text-sm text-[#4b2e1e]"
+                className="flex-1 h-full py-0 text-[14px] text-[#4b2e1e]"
+                textAlignVertical="center"
                 placeholder="Add your own answer..."
                 placeholderTextColor="#A28C80"
                 value={customInputs[currentQuestion.id] || ""}

@@ -102,5 +102,6 @@ def public_fields(place: dict) -> dict:
         "zone": place["zone"],
         "popularity": place["popularity"],
         "wikidata": place.get("wikidata"),
+        "includes": place.get("includes", []),   # lieux situés à l'intérieur (même entrée)
         "osm_url": f"https://www.openstreetmap.org/{place['id']}",
     }

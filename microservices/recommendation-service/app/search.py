@@ -79,7 +79,8 @@ class PlaceSearch:
 
     @staticmethod
     def _index_entry(place: dict) -> tuple[dict, str, set[str]]:
-        names = [place["name"], place.get("local_name") or "", *place.get("names", {}).values()]
+        names = [place["name"], place.get("local_name") or "", *place.get("names", {}).values(),
+                 *place.get("includes", [])]   # « berber museum » → Jardin Majorelle
         text = normalize(" ".join(names))
         return place, text, set(text.split())
 

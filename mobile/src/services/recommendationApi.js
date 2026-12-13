@@ -2,7 +2,8 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 // Appel au service de recommandation (microservices/recommendation-service) :
-//  - POST /recommendations : tags à éviter (profil du questionnaire) → lieux classés, avec photos.
+//  - POST /recommendations : tags à éviter (profil du questionnaire) → lieux classés, avec photos ;
+//  - POST /plans : plan de séjour jour par jour.
 
 const RECOMMENDATION_SERVICE_PORT = 8002;
 // La première recherche de photos (Wikimedia) peut prendre une vingtaine de secondes
@@ -128,6 +129,43 @@ export async function fetchRecommendations({ avoidTags, limitPerKind = 15 }) {
 
     if (!response.ok) {
       throw new Error(`The recommendation service responded with status ${response.status}.`);
+    }
+
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Plan de séjour jour par jour (POST /plans) : tous les lieux choisis (selectedPlaceIds),
+ * complétés par des lieux recommandés selon le questionnaire. Sans choix : plan 100 % recommandé.
+ */
+export async function fetchPlan({ avoidTags, days, startDate = null, selectedPlaceIds = [] }) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${getRecommendationServiceUrl()}/plans`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        avoid_tags: avoidTags ?? [],
+        days,
+        start_date: startDate,
+        selected_place_ids: selectedPlaceIds,
+        with_photos: true,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const error = new Error(`The recommendation service responded with status ${response.status}.`);
+      error.status = response.status;
+      throw error;
     }
 
     return await response.json();

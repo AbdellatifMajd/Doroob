@@ -56,17 +56,33 @@ function PlacePhoto({ place }) {
   );
 }
 
-function PlaceCard({ place, onOpen, onShowMap }) {
+function PlaceCard({ place, onOpen, onShowMap, selecting, selected, onToggle }) {
   const category = categoryOf(place);
 
   return (
     <TouchableOpacity
       activeOpacity={0.9}
-      onPress={onOpen}
-      className="bg-white rounded-2xl border border-gray-200 mb-4"
-      accessibilityHint="Shows photos, history and practical information"
+      onPress={selecting ? onToggle : onOpen}
+      className={`bg-white rounded-2xl mb-4 ${
+        selected ? "border-[1.5px] border-[#4b2e1e]" : "border border-gray-200"
+      }`}
+      accessibilityState={selecting ? { checked: selected } : undefined}
+      accessibilityHint={
+        selecting ? "Adds this place to your plan" : "Shows photos, history and practical information"
+      }
     >
-      <PlacePhoto place={place} />
+      <View>
+        <PlacePhoto place={place} />
+        {selecting && (
+          <View
+            className={`absolute top-3 right-3 w-8 h-8 rounded-full items-center justify-center border-2 border-white ${
+              selected ? "bg-[#4b2e1e]" : "bg-black/30"
+            }`}
+          >
+            {selected && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
+          </View>
+        )}
+      </View>
 
       <View className="p-4 pt-3">
         <Text className="text-[16px] font-bold text-[#4b2e1e]">{place.name}</Text>
@@ -80,6 +96,13 @@ function PlaceCard({ place, onOpen, onShowMap }) {
           <Text className="text-xs text-gray-500">{place.distance_km} km away</Text>
         </View>
 
+        {place.includes?.length > 0 && (
+          <View className="flex-row items-center mt-1.5">
+            <Ionicons name="add-circle-outline" size={13} color="#2e7d32" />
+            <Text className="text-xs text-[#2e7d32] ml-1">Includes: {place.includes.join(", ")}</Text>
+          </View>
+        )}
+
         {place.penalties.map((penalty) => (
           <View key={penalty.rule} className="flex-row items-center mt-2">
             <Ionicons name="alert-circle-outline" size={14} color="#b45309" />
@@ -92,20 +115,42 @@ function PlaceCard({ place, onOpen, onShowMap }) {
             <MaterialCommunityIcons name="map-marker-outline" size={15} color="#4b2e1e" />
             <Text className="text-xs font-semibold text-[#4b2e1e] ml-1 underline">View on the map</Text>
           </TouchableOpacity>
-          <View className="flex-row items-center">
-            <Text className="text-xs font-semibold text-[#8b5a42]">Details</Text>
-            <Ionicons name="chevron-forward" size={14} color="#8b5a42" />
-          </View>
+          {selecting ? (
+            <Text className="text-xs font-semibold text-[#8b5a42]">
+              {selected ? "Selected" : "Tap to select"}
+            </Text>
+          ) : (
+            <View className="flex-row items-center">
+              <Text className="text-xs font-semibold text-[#8b5a42]">Details</Text>
+              <Ionicons name="chevron-forward" size={14} color="#8b5a42" />
+            </View>
+          )}
         </View>
       </View>
     </TouchableOpacity>
   );
 }
 
-function Header({ onRedo }) {
+function HeaderButton({ icon, label, onPress }) {
+  return (
+    <TouchableOpacity
+      className="w-10 h-10 rounded-full border border-gray-200 bg-white justify-center items-center"
+      onPress={onPress}
+      accessibilityLabel={label}
+    >
+      <Ionicons name={icon} size={18} color="#4b3621" />
+    </TouchableOpacity>
+  );
+}
+
+function Header({ onNewTrip, onEditPreferences }) {
   return (
     <View className="flex-row items-center px-5 pt-4 pb-2">
-      <View className="w-10 h-10" />
+      {onNewTrip ? (
+        <HeaderButton icon="calendar-outline" label="Change my trip dates" onPress={onNewTrip} />
+      ) : (
+        <View className="w-10 h-10" />
+      )}
 
       <View className="flex-1 items-center">
         <Text className="text-xs font-bold tracking-[0.6px] uppercase text-[#4b3621]">
@@ -114,14 +159,8 @@ function Header({ onRedo }) {
         <Text className="text-[10px] text-gray-500 mt-0.5">Places for you in Marrakech</Text>
       </View>
 
-      {onRedo ? (
-        <TouchableOpacity
-          className="w-10 h-10 rounded-full border border-gray-200 bg-white justify-center items-center"
-          onPress={onRedo}
-          accessibilityLabel="Answer the questionnaire again"
-        >
-          <Ionicons name="refresh" size={18} color="#4b3621" />
-        </TouchableOpacity>
+      {onEditPreferences ? (
+        <HeaderButton icon="options-outline" label="Edit my preferences" onPress={onEditPreferences} />
       ) : (
         <View className="w-10 h-10" />
       )}
@@ -158,7 +197,55 @@ function Prompt({ icon, title, text, primary, secondary }) {
   );
 }
 
-function RecommendationsList({ avoidTags }) {
+function PlanActions({ onGenerate, onChoose }) {
+  return (
+    <View className="bg-white rounded-2xl border border-gray-200 p-4 mt-5">
+      <Text className="text-[15px] font-bold text-[#4b2e1e]">Your day-by-day plan</Text>
+      <Text className="text-xs text-gray-500 leading-[18px] mt-1">
+        Get a plan built from your answers, or pick the places you like first: we’ll include them all
+        and add the rest.
+      </Text>
+      <TouchableOpacity
+        onPress={onGenerate}
+        className="bg-[#4b2e1e] rounded-full py-3 mt-4 flex-row items-center justify-center"
+      >
+        <Ionicons name="sparkles-outline" size={16} color="#FFFFFF" />
+        <Text className="text-white font-bold text-sm ml-2">Generate my plan</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={onChoose}
+        className="rounded-full border border-[#4b2e1e] py-3 mt-2.5 flex-row items-center justify-center"
+      >
+        <Ionicons name="checkbox-outline" size={16} color="#4b2e1e" />
+        <Text className="text-[#4b2e1e] font-bold text-sm ml-2">Choose places</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function SelectionBar({ count, onCancel, onGenerate }) {
+  return (
+    <View className="flex-row items-center px-5 pt-3 pb-4 bg-white border-t border-gray-200">
+      <TouchableOpacity onPress={onCancel} className="py-3 pr-4">
+        <Text className="text-sm font-semibold text-[#6D3C28]">Cancel</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={onGenerate}
+        disabled={count === 0}
+        className={`flex-1 rounded-full py-3.5 flex-row items-center justify-center ${
+          count === 0 ? "bg-[#4b2e1e]/40" : "bg-[#4b2e1e]"
+        }`}
+      >
+        <Ionicons name="sparkles-outline" size={16} color="#FFFFFF" />
+        <Text className="text-white font-bold text-sm ml-2">Generate my plan ({count})</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function RecommendationsList({ avoidTags, onGeneratePlan }) {
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [activeKind, setActiveKind] = useState("visit");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -195,6 +282,14 @@ function RecommendationsList({ avoidTags }) {
       cancelled = true;
     };
   }, [tagsKey, reloadKey]);
+
+  const toggle = (placeId) =>
+    setSelectedIds((ids) => (ids.includes(placeId) ? ids.filter((id) => id !== placeId) : [...ids, placeId]));
+
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelectedIds([]);
+  };
 
   const retry = () => {
     setIsLoading(true);
@@ -269,6 +364,18 @@ function RecommendationsList({ avoidTags }) {
           </View>
         )}
 
+        {selecting ? (
+          <View className="bg-[#EFE7DD] rounded-2xl px-4 py-3 mt-5 flex-row items-center">
+            <Ionicons name="hand-left-outline" size={16} color="#4b2e1e" />
+            <Text className="text-xs text-[#4b2e1e] ml-2 flex-1 leading-[18px]">
+              Tap the places you like in Visit, Eat and Stay. A hotel you pick becomes your starting
+              point each day.
+            </Text>
+          </View>
+        ) : (
+          <PlanActions onGenerate={() => onGeneratePlan([])} onChoose={() => setSelecting(true)} />
+        )}
+
         <View className="flex-row bg-white border border-gray-200 rounded-full p-1 mt-5 mb-5">
           {TABS.map((tab) => {
             const isActive = activeKind === tab.kind;
@@ -316,12 +423,26 @@ function RecommendationsList({ avoidTags }) {
               place={place}
               onOpen={() => setDetailsPlace(place)}
               onShowMap={() => setMapPlace(place)}
+              selecting={selecting}
+              selected={selectedIds.includes(place.id)}
+              onToggle={() => toggle(place.id)}
             />
           ))
         )}
 
         <SourcesLink text={data.attribution} className="mt-2" />
       </ScrollView>
+
+      {selecting && (
+        <SelectionBar
+          count={selectedIds.length}
+          onCancel={stopSelecting}
+          onGenerate={() => {
+            onGeneratePlan(selectedIds);
+            stopSelecting();
+          }}
+        />
+      )}
 
       <PlaceDetailsSheet place={detailsPlace} onClose={() => setDetailsPlace(null)} />
       <PlaceRouteSheet place={mapPlace} onClose={() => setMapPlace(null)} />
@@ -339,14 +460,23 @@ function RecommendationsList({ avoidTags }) {
  * Onglet « Recommendations » :
  *  - pas connecté            → créer un compte (puis questionnaire) ;
  *  - questionnaire non rempli → le remplir ;
- *  - sinon                    → lieux recommandés selon les dernières réponses.
+ *  - sinon                    → lieux recommandés selon les dernières réponses,
+ *                               et génération d'un plan (avec ou sans lieux choisis).
+ * Les préférences sont données une fois : ensuite, seules les dates du séjour sont redemandées.
  */
 export default function RecommendationsPage() {
   const router = useRouter();
   const { isAuthenticated, sessionChecked } = useSelector((state) => state.auth);
-  const avoidTags = useSelector((state) => state.preferences.avoidTags);
+  const { avoidTags, trip } = useSelector((state) => state.preferences);
 
   const goToQuestionnaire = () => router.push(QUESTIONNAIRE_ROUTE);
+  const editPreferences = () =>
+    router.push({
+      pathname: "/questionnaire/preferences",
+      params: trip?.tripId ? { tripId: trip.tripId } : {},
+    });
+  const generatePlan = (selectedIds) =>
+    router.push({ pathname: "/plan", params: selectedIds.length ? { ids: selectedIds.join(",") } : {} });
   const answered = isAuthenticated && avoidTags !== null;
 
   let content;
@@ -384,12 +514,17 @@ export default function RecommendationsPage() {
       />
     );
   } else {
-    content = <RecommendationsList key={avoidTags.join(",")} avoidTags={avoidTags} />;
+    content = (
+      <RecommendationsList key={avoidTags.join(",")} avoidTags={avoidTags} onGeneratePlan={generatePlan} />
+    );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right"]}>
-      <Header onRedo={answered ? goToQuestionnaire : null} />
+      <Header
+        onNewTrip={answered ? goToQuestionnaire : null}
+        onEditPreferences={answered ? editPreferences : null}
+      />
       {content}
     </SafeAreaView>
   );

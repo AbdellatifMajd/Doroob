@@ -13,15 +13,15 @@ export default function AuthFooter({
                                    }) {
     return (
         <>
-            <View className="w-full h-px bg-[#D3D3D3] mt-[30px] mb-5" />
+            <View className="w-full h-px bg-gray-200 mt-[30px] mb-5" />
 
             <View className="flex-row justify-center items-center flex-wrap mb-[30px]">
-                <Text className="text-[13px] text-[#8A7063]">
+                <Text className="text-[13px] text-gray-500">
                     {message}
                 </Text>
 
                 <TouchableOpacity onPress={onAction}>
-                    <Text className="text-[13px] text-[#6D3C28] font-bold ml-[5px]">
+                    <Text className="text-[13px] text-[#4b2e1e] font-bold ml-[5px]">
                         {actionText}
                     </Text>
                 </TouchableOpacity>
@@ -29,23 +29,23 @@ export default function AuthFooter({
 
             <View className="flex-row justify-center items-center flex-wrap gap-2">
                 <TouchableOpacity>
-                    <Text className="text-[11px] text-[#8A7063]">
+                    <Text className="text-[11px] text-gray-500">
                         Assistance
                     </Text>
                 </TouchableOpacity>
 
-                <Text className="text-[11px] text-[#C4A99A]">|</Text>
+                <Text className="text-[11px] text-gray-300">|</Text>
 
                 <TouchableOpacity>
-                    <Text className="text-[11px] text-[#8A7063]">
+                    <Text className="text-[11px] text-gray-500">
                         Confidentialité
                     </Text>
                 </TouchableOpacity>
 
-                <Text className="text-[11px] text-[#C4A99A]">|</Text>
+                <Text className="text-[11px] text-gray-300">|</Text>
 
                 <TouchableOpacity>
-                    <Text className="text-[11px] text-[#8A7063]">
+                    <Text className="text-[11px] text-gray-500">
                         Conditions
                     </Text>
                 </TouchableOpacity>

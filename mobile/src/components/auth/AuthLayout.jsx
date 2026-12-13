@@ -19,7 +19,7 @@ export default function AuthLayout({
             onPress={Keyboard.dismiss}
             accessible={false}
         >
-            <View className="flex-1 bg-[#F8ECE5]">
+            <View className="flex-1 bg-background">
                 <StatusBar barStyle="dark-content" />
 
                 <ScrollView
