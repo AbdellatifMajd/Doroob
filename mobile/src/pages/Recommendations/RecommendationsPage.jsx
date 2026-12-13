@@ -1,0 +1,396 @@
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
+import { useSelector } from "react-redux";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+
+import {
+  fetchRecommendations,
+  getRecommendationServiceUrl,
+} from "../../services/recommendationApi";
+import { QUESTIONNAIRE_ROUTE } from "../auth/afterAuth";
+import { PhotoCreditButton, SourcesLink } from "./Credits";
+import PlaceDetailsSheet from "./PlaceDetailsSheet";
+import PlaceRouteSheet from "./PlaceRouteSheet";
+import PlacesMapSheet from "./PlacesMapSheet";
+import { categoryOf, zoneOf } from "./placeLabels";
+
+const TABS = [
+  { kind: "visit", label: "Visit", icon: "camera-outline", mapTitle: "Places to visit" },
+  { kind: "eat", label: "Eat", icon: "restaurant-outline", mapTitle: "Where to eat" },
+  { kind: "stay", label: "Stay", icon: "bed-outline", mapTitle: "Where to stay" },
+];
+
+function PlacePhoto({ place }) {
+  const [failed, setFailed] = useState(false);
+  const category = categoryOf(place);
+  const photo = place.photo;
+
+  if (!photo?.thumb_url || failed) {
+    return (
+      <View className="h-40 w-full rounded-t-2xl bg-[#EFE7DD] items-center justify-center">
+        <Ionicons name={category.icon} size={40} color="#A67A5A" />
+        <Text className="text-[11px] text-[#A67A5A] mt-2">No photo available</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      <Image
+        source={{ uri: photo.thumb_url }}
+        className="h-40 w-full rounded-t-2xl bg-[#EFE7DD]"
+        resizeMode="cover"
+        onError={() => setFailed(true)}
+      />
+      <PhotoCreditButton photo={photo} />
+    </View>
+  );
+}
+
+function PlaceCard({ place, onOpen, onShowMap }) {
+  const category = categoryOf(place);
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={onOpen}
+      className="bg-white rounded-2xl border border-gray-200 mb-4"
+      accessibilityHint="Shows photos, history and practical information"
+    >
+      <PlacePhoto place={place} />
+
+      <View className="p-4 pt-3">
+        <Text className="text-[16px] font-bold text-[#4b2e1e]">{place.name}</Text>
+
+        <View className="flex-row items-center flex-wrap mt-1">
+          <Ionicons name={category.icon} size={13} color="#8b5a42" />
+          <Text className="text-xs text-[#8b5a42] ml-1">{category.label}</Text>
+          <Text className="text-xs text-gray-400 mx-1.5">•</Text>
+          <Text className="text-xs text-gray-500">{zoneOf(place)}</Text>
+          <Text className="text-xs text-gray-400 mx-1.5">•</Text>
+          <Text className="text-xs text-gray-500">{place.distance_km} km away</Text>
+        </View>
+
+        {place.penalties.map((penalty) => (
+          <View key={penalty.rule} className="flex-row items-center mt-2">
+            <Ionicons name="alert-circle-outline" size={14} color="#b45309" />
+            <Text className="text-xs text-amber-700 ml-1">{penalty.reason}</Text>
+          </View>
+        ))}
+
+        <View className="flex-row items-center justify-between mt-3">
+          <TouchableOpacity onPress={onShowMap} className="flex-row items-center py-1">
+            <MaterialCommunityIcons name="map-marker-outline" size={15} color="#4b2e1e" />
+            <Text className="text-xs font-semibold text-[#4b2e1e] ml-1 underline">View on the map</Text>
+          </TouchableOpacity>
+          <View className="flex-row items-center">
+            <Text className="text-xs font-semibold text-[#8b5a42]">Details</Text>
+            <Ionicons name="chevron-forward" size={14} color="#8b5a42" />
+          </View>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+function Header({ onRedo }) {
+  return (
+    <View className="flex-row items-center px-5 pt-4 pb-2">
+      <View className="w-10 h-10" />
+
+      <View className="flex-1 items-center">
+        <Text className="text-xs font-bold tracking-[0.6px] uppercase text-[#4b3621]">
+          Recommendations
+        </Text>
+        <Text className="text-[10px] text-gray-500 mt-0.5">Places for you in Marrakech</Text>
+      </View>
+
+      {onRedo ? (
+        <TouchableOpacity
+          className="w-10 h-10 rounded-full border border-gray-200 bg-white justify-center items-center"
+          onPress={onRedo}
+          accessibilityLabel="Answer the questionnaire again"
+        >
+          <Ionicons name="refresh" size={18} color="#4b3621" />
+        </TouchableOpacity>
+      ) : (
+        <View className="w-10 h-10" />
+      )}
+    </View>
+  );
+}
+
+function Prompt({ icon, title, text, primary, secondary }) {
+  return (
+    <View className="flex-1 items-center justify-center px-8">
+      <View className="w-20 h-20 rounded-full bg-[#EFE7DD] items-center justify-center mb-5">
+        <Ionicons name={icon} size={36} color="#4b2e1e" />
+      </View>
+
+      <Text className="text-[22px] font-extrabold text-[#4b2e1e] uppercase text-center leading-7">
+        {title}
+      </Text>
+      <Text className="text-sm text-gray-500 text-center leading-[22px] mt-3 mb-7">{text}</Text>
+
+      <TouchableOpacity
+        className="w-full bg-[#4b2e1e] rounded-full py-4 flex-row items-center justify-center"
+        onPress={primary.onPress}
+      >
+        <Text className="text-white font-bold text-base mr-2">{primary.label}</Text>
+        <Ionicons name="arrow-forward" size={19} color="#FFFFFF" />
+      </TouchableOpacity>
+
+      {secondary && (
+        <TouchableOpacity className="mt-4" onPress={secondary.onPress}>
+          <Text className="text-[13px] text-[#6D3C28] font-semibold">{secondary.label}</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
+function RecommendationsList({ avoidTags }) {
+  const [activeKind, setActiveKind] = useState("visit");
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [showTips, setShowTips] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [detailsPlace, setDetailsPlace] = useState(null);
+  const [mapPlace, setMapPlace] = useState(null);
+  const [showAllOnMap, setShowAllOnMap] = useState(false);
+
+  const tagsKey = avoidTags.join(",");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchRecommendations({ avoidTags: tagsKey ? tagsKey.split(",") : [] })
+      .then((result) => {
+        if (!cancelled) setData(result);
+      })
+      .catch((e) => {
+        console.warn("Recommendations unavailable:", e);
+        if (!cancelled) {
+          setError(
+            `Could not reach the recommendation service (${getRecommendationServiceUrl()}). ` +
+              "Make sure it is running, then try again."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tagsKey, reloadKey]);
+
+  const retry = () => {
+    setIsLoading(true);
+    setError("");
+    setReloadKey((key) => key + 1);
+  };
+
+  if (isLoading) {
+    return (
+      <View className="flex-1 items-center justify-center px-10">
+        <ActivityIndicator size="large" color="#4b2e1e" />
+        <Text className="text-sm text-gray-500 text-center mt-4">
+          Finding places that match your preferences...
+        </Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View className="flex-1 items-center justify-center px-8">
+        <Ionicons name="cloud-offline-outline" size={40} color="#A67A5A" />
+        <Text className="text-sm text-gray-500 text-center mt-3 mb-5">{error}</Text>
+        <TouchableOpacity className="bg-[#4b2e1e] rounded-full px-6 py-3" onPress={retry}>
+          <Text className="text-white font-bold">Try again</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const places = data.results?.[activeKind] || [];
+  const constraints = data.itinerary_constraints || [];
+  const activeTab = TABS.find((tab) => tab.kind === activeKind);
+
+  return (
+    <>
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="px-5 pb-[30px]"
+        showsVerticalScrollIndicator={false}
+      >
+        <Text className="text-[26px] font-extrabold text-[#4b2e1e] uppercase text-center leading-8 mt-2">
+          Your places in Marrakech
+        </Text>
+        <Text className="text-sm text-gray-500 text-center leading-[22px] mt-3">
+          {data.stats.excluded > 0
+            ? `We set aside ${data.stats.excluded} places that don't match your answers.`
+            : "Here are the most popular places in Marrakech."}
+        </Text>
+
+        {constraints.length > 0 && (
+          <View className="bg-[#e6f4ea] rounded-2xl px-4 py-3 mt-5">
+            <TouchableOpacity
+              className="flex-row items-center justify-between"
+              onPress={() => setShowTips(!showTips)}
+            >
+              <View className="flex-row items-center">
+                <Ionicons name="bulb-outline" size={16} color="#2e7d32" />
+                <Text className="text-[#2e7d32] text-xs font-bold ml-2">
+                  {constraints.length} tip{constraints.length > 1 ? "s" : ""} for your itinerary
+                </Text>
+              </View>
+              <Ionicons name={showTips ? "chevron-up" : "chevron-down"} size={16} color="#2e7d32" />
+            </TouchableOpacity>
+
+            {showTips &&
+              constraints.map((item) => (
+                <Text key={item.tag} className="text-[#2e7d32] text-xs mt-2">
+                  • {item.constraint}
+                </Text>
+              ))}
+          </View>
+        )}
+
+        <View className="flex-row bg-white border border-gray-200 rounded-full p-1 mt-5 mb-5">
+          {TABS.map((tab) => {
+            const isActive = activeKind === tab.kind;
+            return (
+              <TouchableOpacity
+                key={tab.kind}
+                onPress={() => setActiveKind(tab.kind)}
+                className={`flex-1 flex-row items-center justify-center py-2 rounded-full ${
+                  isActive ? "bg-[#4b2e1e]" : ""
+                }`}
+              >
+                <Ionicons name={tab.icon} size={15} color={isActive ? "#FFFFFF" : "#6B7280"} />
+                <Text className={`text-xs font-bold ml-1.5 ${isActive ? "text-white" : "text-gray-500"}`}>
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {__DEV__ && data.photos_note && (
+          <Text className="text-[11px] text-gray-400 text-center mb-4">{data.photos_note}</Text>
+        )}
+
+        {places.length > 0 && (
+          <TouchableOpacity
+            onPress={() => setShowAllOnMap(true)}
+            className="flex-row items-center justify-center rounded-full border border-[#4b2e1e] py-2.5 mb-4"
+          >
+            <Ionicons name="map-outline" size={16} color="#4b2e1e" />
+            <Text className="text-[13px] font-bold text-[#4b2e1e] ml-1.5">
+              See all {places.length} on the map
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {places.length === 0 ? (
+          <Text className="text-sm text-gray-500 text-center mt-6">
+            No place matches your answers in this category.
+          </Text>
+        ) : (
+          places.map((place) => (
+            <PlaceCard
+              key={place.id}
+              place={place}
+              onOpen={() => setDetailsPlace(place)}
+              onShowMap={() => setMapPlace(place)}
+            />
+          ))
+        )}
+
+        <SourcesLink text={data.attribution} className="mt-2" />
+      </ScrollView>
+
+      <PlaceDetailsSheet place={detailsPlace} onClose={() => setDetailsPlace(null)} />
+      <PlaceRouteSheet place={mapPlace} onClose={() => setMapPlace(null)} />
+      <PlacesMapSheet
+        visible={showAllOnMap}
+        title={activeTab.mapTitle}
+        places={places}
+        onClose={() => setShowAllOnMap(false)}
+      />
+    </>
+  );
+}
+
+/**
+ * Onglet « Recommendations » :
+ *  - pas connecté            → créer un compte (puis questionnaire) ;
+ *  - questionnaire non rempli → le remplir ;
+ *  - sinon                    → lieux recommandés selon les dernières réponses.
+ */
+export default function RecommendationsPage() {
+  const router = useRouter();
+  const { isAuthenticated, sessionChecked } = useSelector((state) => state.auth);
+  const avoidTags = useSelector((state) => state.preferences.avoidTags);
+
+  const goToQuestionnaire = () => router.push(QUESTIONNAIRE_ROUTE);
+  const answered = isAuthenticated && avoidTags !== null;
+
+  let content;
+  if (!sessionChecked) {
+    content = (
+      <View className="flex-1 items-center justify-center">
+        <ActivityIndicator size="large" color="#4b2e1e" />
+      </View>
+    );
+  } else if (!isAuthenticated) {
+    content = (
+      <Prompt
+        icon="person-add-outline"
+        title="Create your account"
+        text="Sign up, answer a short questionnaire, and we'll recommend places in Marrakech that suit you."
+        primary={{
+          label: "Create an account",
+          onPress: () =>
+            router.push({ pathname: "/auth/SignupPage", params: { redirect: QUESTIONNAIRE_ROUTE } }),
+        }}
+        secondary={{
+          label: "I already have an account",
+          onPress: () =>
+            router.push({ pathname: "/auth/LoginPage", params: { redirect: QUESTIONNAIRE_ROUTE } }),
+        }}
+      />
+    );
+  } else if (!answered) {
+    content = (
+      <Prompt
+        icon="clipboard-outline"
+        title="Tell us about your trip"
+        text="Answer a few questions about your dates and what you want to avoid. It takes less than a minute."
+        primary={{ label: "Start the questionnaire", onPress: goToQuestionnaire }}
+      />
+    );
+  } else {
+    content = <RecommendationsList key={avoidTags.join(",")} avoidTags={avoidTags} />;
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right"]}>
+      <Header onRedo={answered ? goToQuestionnaire : null} />
+      {content}
+    </SafeAreaView>
+  );
+}
